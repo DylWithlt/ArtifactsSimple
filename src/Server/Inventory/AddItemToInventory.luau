@@ -1,5 +1,7 @@
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local GrantArtifactTool =
+	require(ServerScriptService.Server.Artifacts.GrantArtifactTool)
 local InventoryComponent =
 	require(ServerScriptService.Server.Player.Components.InventoryComponent)
 
@@ -12,4 +14,6 @@ return function(player, data: { ID: string, Type: string })
 		inventory.typeIndex[data.Type] = {}
 	end
 	table.insert(inventory.typeIndex[data.Type], data.ID)
+
+	GrantArtifactTool(player, data)
 end

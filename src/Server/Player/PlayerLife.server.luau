@@ -6,6 +6,8 @@ local GoldComponent =
 	require(ServerScriptService.Server.Player.Components.GoldComponent)
 local InventoryComponent =
 	require(ServerScriptService.Server.Player.Components.InventoryComponent)
+local PlacedComponent =
+	require(ServerScriptService.Server.Player.Components.PlacedComponent)
 local PlotService = require(ServerScriptService.Server.Plot.PlotService)
 local ProfileComponent =
 	require(ServerScriptService.Server.Player.Components.ProfileComponent)
@@ -19,9 +21,10 @@ requireDescendants(ServerScriptService.Server.Player.Components)
 local function playerAdded(player)
 	ProfileComponent.add(player)
 	GoldComponent.add(player)
+	InventoryComponent.add(player)
+	PlacedComponent.add(player)
 	PlotService.AllocatePlot(player)
 	ShovelComponent.add(player)
-	InventoryComponent.add(player)
 end
 
 Players.PlayerRemoving:Connect(function(player)

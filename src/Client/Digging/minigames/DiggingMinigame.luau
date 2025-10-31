@@ -357,7 +357,6 @@ local function finishVFX(session)
 end
 
 local function rarityVFX(session)
-	local rarity = session.artifactData.Rarity
 	local rootPartOrScale = session.model:FindFirstChild("Root")
 
 	local percentage = (Fusion.peek(session.progress) / session.Endurance)
@@ -417,30 +416,33 @@ DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 	local ground = getGround(cframe)
 	if not ground then return end
 
-	local artifactModel = Artifacts:GetModel(artifactInfo.Name)
+	-- local artifactModel = Artifacts:GetModel(artifactInfo.Name)
+	local artifactData = Artifacts.Data[artifactInfo.Name]
+	local shovelData = Shovels.Data[equippedShovel]
+
 	local session = {
 		jan = Janitor.new(),
 		Digging = Digging,
-		artifactInfo = artifactInfo,
-		artifactModel = artifactModel,
 		groundCFrame = cframe,
-		shovelInfo = Shovels.Data[equippedShovel], --{ Power = 20, Damage = 12 },
 		rotationDirection = 1,
 		rotation = 0,
 		rotSpeed = 1 / 1.5,
-		ground = ground,
-		Endurance = artifactModel:GetAttribute("Endurance"),
-		decay = Artifacts.Rarities[artifactModel:GetAttribute("Rarity")].Decay
-			/ 100,
-		rarityColor = Artifacts.Rarities[artifactModel:GetAttribute("Rarity")].Color,
-
 		startSuccessRot = 0,
 		successAngleSize = 90,
-
 		critAngleSize = 25,
-
 		comboCount = 0,
+
+		ground = ground,
 	}
+
+	session.artifactInfo = artifactInfo
+	session.artifactData = artifactData
+	session.shovelInfo = shovelData
+
+	local rarityData = Artifacts.Rarities[session.artifactData.Rarity]
+	session.Endurance = session.artifactData.Endurance
+	session.decay = rarityData.Decay / 100
+	session.rarityColor = rarityData.Color
 
 	local scope = Fusion.scoped(Fusion)
 	session.scope = scope
@@ -503,7 +505,7 @@ DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 
 	if
 		session.shovelInfo.Power >= 27
-			and session.artifactData.Rarity == "Common"
+			and session.artifactModel.Rarity == "Common"
 		or session.shovelInfo.Power >= 35
 			and (session.artifactData.Rarity == "Common" or session.artifactData.Rarity == "Uncommon")
 	then
@@ -648,9 +650,7 @@ DiggingMinigame.onClick = function(session)
 		end
 	else
 		local baseValue = session.Endurance
-		local penalty = Artifacts.Rarities[session.artifactModel:GetAttribute(
-			"Rarity"
-		)].Penality
+		local penalty = Artifacts.Rarities[session.artifactData.Rarity].Penality
 
 		session.progress:set(
 			math.clamp(
@@ -740,9 +740,8 @@ DiggingMinigame.Success = function(session)
 	finishVFX(session)
 
 	if
-		session.artifactData.Rarity == "Common"
-		or session.artifactData.Rarity == "Uncommon"
-		or session.artifactData.Rarity == "Rare"
+		Artifacts.RarityOrderLUT[session.artifactData.Rarity]
+		<= Artifacts.RarityOrderLUT["Rare"]
 	then
 		-- PlaySFX("RareBelow")
 	else

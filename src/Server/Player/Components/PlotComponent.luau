@@ -17,6 +17,7 @@ function PlotComponent:add(player, plotModel)
 	comp.jan:Add(function()
 		plotModel:SetAttribute("Owner", nil)
 	end)
+	comp.plotSpots = {}
 
 	return comp
 end

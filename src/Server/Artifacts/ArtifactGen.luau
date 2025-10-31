@@ -730,7 +730,7 @@ function ArtifactGenerator.GenerateArtifact(
 			return nil
 		end
 
-		local artifactBase = Artifacts:GetModel(selectedArtifact)
+		local artifactBase = Artifacts.Data[selectedArtifact]
 		if not artifactBase then
 			warn("Failed to get artifactBase from", selectedArtifact)
 			return nil
@@ -764,9 +764,6 @@ function ArtifactGenerator.GenerateArtifact(
 				fullParams
 			)
 		else
-			-- local AdjustArtifactEndurance = require(
-			-- 	ServerScriptService.GlobalModules.Artifacts.AdjustArtifactEndurance
-			-- )
 			-- endurance =
 			-- AdjustArtifactEndurance(selectedArtifact, modifier, Art_Mul)
 		end
@@ -868,27 +865,12 @@ function ArtifactGenerator.GenerateArtifactForPlayer(
 	player: Player,
 	forcedLuck: number?
 ): ArtifactInfo?
-	local GetPlayerShovelData =
-		require(ServerScriptService.Server.Shovel.GetPlayerShovelData)
-	-- local GetProfile =
-	-- 	require(ServerScriptService.GlobalModules.Data.GetProfile)
-	-- local GetPlayerRegion =
-	-- 	require(ReplicatedStorage.Shared.Modules.GetPlayerRegion)
-
-	local playerShovelData = GetPlayerShovelData(player)
-
-	-- local profile = GetProfile(player)
-	-- local tool = GetEquippedShovel(player)
 	-- local shovelData = tool and Shovels.Data[tool:GetAttribute("Type")]
 
 	-- if not tool or not shovelData then return nil end
 
 	-- local shovelModifier = tool:GetAttribute("Modifier")
-	local shovelLuck = playerShovelData.Luck or 0
-	-- local region = GetPlayerRegion(player)
-
-	local ShovelBuff = 1
-	-- if profile.Data.ActiveBuffs.Luck > 0 then ShovelBuff = 2 end
+	-- local shovelLuck = shovelData.Luck or 0
 
 	-- Check for player-specific forced artifacts
 	if ForcedArtifacts[player] then
@@ -900,39 +882,37 @@ function ArtifactGenerator.GenerateArtifactForPlayer(
 	local secondaryChances = {
 		Shiny = 0.02,
 	}
-	if playerShovelData and playerShovelData.Name == "ObsidianShovel" then
-		secondaryChances.Obsidian = 0.05
-	end
 
-	local shovelLuckValue = shovelLuck or 0
+	-- local shovelLuckValue = shovelLuck or 0
 
-	local shovelLuckModifiers = {
-		ArtifactGenerator.CreateLuckModifier(
-			"additive",
-			shovelLuckValue,
-			10,
-			nil
-		), -- apply shovel additive luck (priority 10)
-	}
+	-- local shovelLuckModifiers = {
+	-- 	ArtifactGenerator.CreateLuckModifier(
+	-- 		"additive",
+	-- 		shovelLuckValue,
+	-- 		10,
+	-- 		nil
+	-- 	), -- apply shovel additive luck (priority 10)
+	-- }
 
 	-- If you want the active buff to *multiply* all luck rather than just doubling the value:
-	if ShovelBuff and ShovelBuff > 1 then
-		table.insert(
-			shovelLuckModifiers,
-			ArtifactGenerator.CreateLuckModifier(
-				"multiplicative",
-				ShovelBuff,
-				20,
-				nil
-			)
-		)
-	end
+	-- if ShovelBuff and ShovelBuff > 1 then
+	-- 	table.insert(
+	-- 		shovelLuckModifiers,
+	-- 		ArtifactGenerator.CreateLuckModifier(
+	-- 			"multiplicative",
+	-- 			ShovelBuff,
+	-- 			20,
+	-- 			nil
+	-- 		)
+	-- 	)
+	-- end
 
 	local params: GenerationParams = {
+		-- region = region,
 		luckValue = 0, -- other global base luck can still exist
-		luckModifiers = shovelLuckModifiers,
+		-- luckModifiers = shovelLuckModifiers,
 		forcedArtifact = forcedArtifact,
-		--modifierMultiplier = shovelModifier == "Modified" and 2 or 1,
+		-- modifierMultiplier = shovelModifier == "Modified" and 2 or 1,
 		secondaryChances = secondaryChances,
 	}
 

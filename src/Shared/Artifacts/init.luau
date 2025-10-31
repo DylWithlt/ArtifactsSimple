@@ -9,12 +9,22 @@ local ArtifactRarities =
 	require(ReplicatedStorage.Shared.Artifacts.ArtifactRarities)
 local ArtifactSecondaryModifiers =
 	require(ReplicatedStorage.Shared.Artifacts.ArtifactSecondaryModifiers)
+local getValues = require(ReplicatedStorage.Vendor.TableUtil.getValues)
 local weldBetween = require(ReplicatedStorage.Vendor.weldBetween)
 
 Artifacts.Rarities = ArtifactRarities
 Artifacts.PrimaryModifiers = ArtifactPrimaryModifiers
 Artifacts.SecondaryModifiers = ArtifactSecondaryModifiers
 Artifacts.Conditions = ArtifactConditions
+
+local rarityValues = getValues(Artifacts.Rarities)
+table.sort(rarityValues, function(a, b)
+	return a.Weight < b.Weight
+end)
+Artifacts.RarityOrderLUT = {}
+for i, v in rarityValues do
+	Artifacts.RarityOrderLUT[v.Name] = i
+end
 
 export type ArtifactType = {
 	Name: string,
@@ -66,7 +76,7 @@ function Artifacts:GetRarityColorWithCondition(rarity, condition): Color3
 	)
 end
 
-function Artifacts:GetColorFromCondition(condition): Color3
+function Artifacts:GetColorFromCondition(condition: string): Color3
 	local conditionData = Artifacts.Conditions[condition]
 	if not conditionData then return Color3.fromRGB(255, 255, 255) end
 	local effects = conditionData.Effects
@@ -244,6 +254,12 @@ function Artifacts:GetModel(artifactName: string, variant: string?)
 	local artifactModel =
 		ReplicatedStorage.Assets.Artifacts:FindFirstChild(artifactName, true)
 
+	-- local buildBounds = artifactModel:FindFirstChild("BuildBounds")
+	-- if not buildBounds then
+	-- 	buildBounds = artifactModel.PrimaryPart:Clone()
+	-- 	buildBounds.Parent = artifactModel
+	-- end
+
 	return artifactModel
 end
 
@@ -296,6 +312,8 @@ function Artifacts:GetTool(artifactName, variant)
 		weldBetween(handle, v)
 	end
 	toolCache[artifactName] = tool
+
+	tool.CanBeDropped = false
 
 	return tool
 end

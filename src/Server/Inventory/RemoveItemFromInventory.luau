@@ -5,15 +5,19 @@ local DestroyToolWithId =
 local InventoryComponent =
 	require(ServerScriptService.Server.Player.Components.InventoryComponent)
 
-return function(player, id)
+return function(player: Player, id)
 	local inventory = InventoryComponent.get(player)
 	if not inventory then return end
 
 	local entry = inventory.items[id]
 	if not entry then return end
 
-	local idx = table.find(inventory.typeIndex[entry.Type], entry.Type)
-	if idx then table.remove(inventory.typeIndex[entry.Type], idx) end
+	local typeIndex = inventory.typeIndex[entry.Type]
+	repeat
+		local idx = table.find(typeIndex, id)
+		if idx then table.remove(typeIndex, idx) end
+	until not idx
+
 	inventory.items[id] = nil
 
 	DestroyToolWithId(player, id)
