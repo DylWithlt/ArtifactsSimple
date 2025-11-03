@@ -9,6 +9,7 @@ local ArtifactRarities =
 	require(ReplicatedStorage.Shared.Artifacts.ArtifactRarities)
 local ArtifactSecondaryModifiers =
 	require(ReplicatedStorage.Shared.Artifacts.ArtifactSecondaryModifiers)
+local ArtifactSizes = require(ReplicatedStorage.Shared.Artifacts.ArtifactSizes)
 local getValues = require(ReplicatedStorage.Vendor.TableUtil.getValues)
 local weldBetween = require(ReplicatedStorage.Vendor.weldBetween)
 
@@ -16,6 +17,7 @@ Artifacts.Rarities = ArtifactRarities
 Artifacts.PrimaryModifiers = ArtifactPrimaryModifiers
 Artifacts.SecondaryModifiers = ArtifactSecondaryModifiers
 Artifacts.Conditions = ArtifactConditions
+Artifacts.Sizes = ArtifactSizes
 
 local rarityValues = getValues(Artifacts.Rarities)
 table.sort(rarityValues, function(a, b)
@@ -126,40 +128,52 @@ function Artifacts:GetRandomArtifact()
 	return selectedArtifactName, self.Data[selectedArtifactName]
 end
 
-function Artifacts:GetValueFromArtifact(
-	artifactName: string,
-	primaryModifier: string,
-	secondaryModifiers: {},
-	condition: string,
-	variant: string,
-	Multiplier: number
-)
-	local artifactData = self.Data[artifactName]
+function Artifacts:GetValueFromArtifact(artifactInfo: {})
+	local artifactData = self.Data[artifactInfo.Name]
 	if not artifactData then return 0 end
+
+	local value = artifactData.BaseValue
+
+	local conditionData = Artifacts.Conditions[artifactInfo.Condition]
+	if conditionData then
+		value *= conditionData.Multiplier or 1
+	end
+
+	value *= artifactInfo.Size or 1
 
 	local baseValue = artifactData.BaseValue
 	local totalValue = baseValue
-	if primaryModifier and self.PrimaryModifiers[primaryModifier] then
-		totalValue = totalValue
-			* (self.PrimaryModifiers[primaryModifier].Multiplier or 1)
-	end
-
-	for _, modifier in pairs(secondaryModifiers) do
-		if self.SecondaryModifiers[modifier] then
-			totalValue = totalValue
-				* (self.SecondaryModifiers[modifier].Multiplier or 1)
+	local primaryModifier = artifactInfo.primaryModifier
+	if primaryModifier then
+		local modifierData = Artifacts.PrimaryModifiers[primaryModifier]
+		if modifierData then
+			totalValue *= modifierData.Multiplier or 1
 		end
 	end
 
-	if condition and self.Conditions[condition] then
-		totalValue *= self.Conditions[condition].Multiplier
+	if artifactInfo.secondaryModifiers then
+		local secondaryTotal = 1
+		for _, modifier in artifactInfo.secondaryModifiers do
+			local modifierData = Artifacts.SecondaryModifiers
+			if modifierData then
+				if modifierData.Multiplier then
+					secondaryTotal += (modifierData.Multiplier - 1) -- subtract 1 to make it additive
+				end
+			end
+		end
+
+		totalValue *= secondaryTotal
 	end
 
-	if artifactData.Variants and artifactData.Variants[variant] then
-		totalValue *= artifactData.Variants[variant].Multiplier or 1
+	local variant = artifactInfo.variant
+	if variant then
+		local variantInfo = artifactData.Variants[variant]
+		if variantInfo then
+			totalValue *= variantInfo.Multiplier or 1
+		end
 	end
 
-	return math.floor(totalValue * (Multiplier or 1))
+	return math.floor(value)
 end
 
 function Artifacts:GetConditionFromValue(conditionValue)
@@ -234,14 +248,7 @@ function Artifacts:GetTotalArtifactValues(PlacedArtifacts)
 	local totalValue = 0
 	if PlacedArtifacts and type(PlacedArtifacts) == "table" then
 		for _, artifactInfo in pairs(PlacedArtifacts) do
-			totalValue += Artifacts:GetValueFromArtifact(
-				artifactInfo.Name,
-				artifactInfo.Modifier,
-				artifactInfo.Secondary,
-				artifactInfo.Condition,
-				artifactInfo.Variant,
-				artifactInfo.Multiplier
-			)
+			totalValue += Artifacts:GetValueFromArtifact(artifactInfo)
 		end
 
 		return totalValue
@@ -289,6 +296,8 @@ function Artifacts:GetTool(artifactName, variant)
 
 	local tool = Instance.new("Tool")
 	tool.Name = artifactName
+	tool.CanBeDropped = false
+
 	local model = Artifacts:GetModel(artifactName):Clone()
 	if variant then
 		for _, v in model:GetChildren() do
@@ -313,9 +322,17 @@ function Artifacts:GetTool(artifactName, variant)
 	end
 	toolCache[artifactName] = tool
 
-	tool.CanBeDropped = false
-
 	return tool
+end
+
+function Artifacts:GetSizeName(sizeNumber): string?
+	for _, v in Artifacts.Sizes do
+		if v.sizeRange.Min <= sizeNumber and sizeNumber <= v.sizeRange.Max then
+			return v.Name
+		end
+	end
+
+	return nil
 end
 
 -- Price Change

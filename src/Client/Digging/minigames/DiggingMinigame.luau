@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local TweenService = game:GetService("TweenService")
 
+local Animations = require(StarterPlayer.StarterPlayerScripts.Client.Animations)
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local CameraController =
 	require(StarterPlayer.StarterPlayerScripts.Client.CameraController)
@@ -14,11 +15,15 @@ local ExcaliburMinigame = require(
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local Janitor = require(ReplicatedStorage.Packages.Janitor)
 local Net = require(ReplicatedStorage.Packages.Net)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 local Shovels = require(ReplicatedStorage.Shared.Shovels)
 
 local DiggingBillboardTemplate = ReplicatedStorage.Assets.UI.DiggingBillboard
 -- local ExcavatingBillboardTemplate =
 -- 	ReplicatedStorage.Resources["UI Assets"]:WaitForChild("ExcavatingBillboard")
+
+local DigRadialTapSuccess =
+	ReplicatedStorage.Assets.Animations.DigRadialTapSuccess
 
 local player = Players.LocalPlayer
 
@@ -254,7 +259,7 @@ local function spawnNotification(
 	return notification
 end
 
--- local Vfx = ReplicatedStorage.Resources.Assets.VFX.DiggingVFX
+local Vfx = ReplicatedStorage.Assets.VFX.DiggingVFX
 
 local function smokeVFX(session)
 	local rootPartOrScale = session.model:FindFirstChild("Root")
@@ -265,28 +270,10 @@ local function smokeVFX(session)
 	local searchName = tostring(index)
 
 	-- If this artifact is a Halloween artifact, prefer a Halloween-specific VFX
-	-- local isHalloween = false
-	-- pcall(function()
-	-- 	local aData = session.artifactData
-	-- 		or Artifacts.Data[session.artifactInfo and session.artifactInfo.Name]
-	-- 	if
-	-- 		aData
-	-- 		and aData.Digsite
-	-- 		and tostring(aData.Digsite):lower():find("halloween")
-	-- 	then
-	-- 		isHalloween = true
-	-- 	end
-	-- end)
 
 	local vfxModel
-	-- if isHalloween then
-	-- 	-- Look for a dedicated Halloween smoke VFX under a few likely names, fall back to indexed smoke
-	-- 	vfxModel = Vfx:FindFirstChild("Halloween") or (Vfx:FindFirstChild("HalloweenSmokes"))
-	-- 		or Vfx.Smokes:FindFirstChild("Halloween")
-	-- end
-
 	--print(isHalloween,  session.artifactData.Digsite)
-	-- if not vfxModel then vfxModel = Vfx.Smokes:FindFirstChild(searchName) end
+	if not vfxModel then vfxModel = Vfx.Smokes:FindFirstChild(searchName) end
 	if not vfxModel then return end
 
 	local vfxClone = vfxModel:Clone()
@@ -317,43 +304,21 @@ local function smokeVFX(session)
 end
 
 local function finishVFX(session)
-	local IsHalloween
-	pcall(function()
-		local aData = session.artifactData
-			or Artifacts.Data[session.artifactInfo and session.artifactInfo.Name]
-		if
-			aData
-			and aData.Digsite
-			and tostring(aData.Digsite):lower():find("halloween")
-		then
-			IsHalloween = true
-		end
+	local vfxClone, emitCount, speed, lifetime
+
+	vfxClone = ReplicatedStorage.Assets.VFX.DiggingVFX.FinishEffect:Clone()
+	vfxClone:PivotTo(session.groundCFrame)
+	vfxClone.Parent = workspace
+
+	for _, emitter in vfxClone:GetDescendants() do
+		if not emitter:IsA("ParticleEmitter") then continue end
+		local emitCount = emitter:GetAttribute("EmitCount") or emitCount or 4
+		emitter:Emit(emitCount)
+	end
+
+	task.delay(3, function()
+		if vfxClone then vfxClone:Destroy() end
 	end)
-
-	-- local vfxClone, emitCount, speed, lifetime
-	-- if IsHalloween then
-	-- 	vfxClone =
-	-- 		ReplicatedStorage.Resources.Assets.VFX.DiggingVFX.HalloweenSmokes:Clone()
-	-- 	emitCount = 20
-	-- 	speed = 6
-	-- 	lifetime = 2.5
-	-- else
-	-- 	vfxClone =
-	-- 		ReplicatedStorage.Resources.Assets.VFX.DiggingVFX.FinishEffect:Clone()
-	-- end
-
-	-- vfxClone:PivotTo(session.groundCFrame)
-	-- vfxClone.Parent = workspace
-
-	-- for _, emitter in vfxClone:GetDescendants() do
-	-- 	if not emitter:IsA("ParticleEmitter") then continue end
-	-- 	local emitCount = emitter:GetAttribute("EmitCount") or emitCount or 4
-	-- 	emitter:Emit(emitCount)
-	-- end
-
-	-- task.delay(3, function()
-	-- 	if vfxClone then vfxClone:Destroy() end
-	-- end)
 end
 
 local function rarityVFX(session)
@@ -361,8 +326,7 @@ local function rarityVFX(session)
 
 	local percentage = (Fusion.peek(session.progress) / session.Endurance)
 
-	local vfxModel
-	-- local vfxModel = Vfx.Rarities:FindFirstChild(rarity)
+	local vfxModel = Vfx.Rarities:FindFirstChild(session.artifactData.Rarity)
 	if not vfxModel then return end
 
 	local vfxClone = vfxModel:Clone()
@@ -409,7 +373,11 @@ local function pulseEffect(scope, color)
 	-- task.delay(0.1, )
 
 	ui.Enabled = true
+
 	ui.Parent = player.PlayerGui
+	task.delay(0.2, function()
+		ui:Destroy()
+	end)
 end
 
 DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
@@ -491,15 +459,16 @@ DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 		"Disconnect"
 	)
 
-	-- task.spawn(function()
-	-- 	Animations.LoadAnimation(
-	-- 		DigRadialTapSuccess,
-	-- 		Enum.AnimationPriority.Action2,
-	-- 		nil,
-	-- 		nil,
-	-- 		true
-	-- 	)
-	-- end)
+	task.spawn(function()
+		PlaySFX("DigDirt")
+		Animations.LoadAnimation(
+			DigRadialTapSuccess,
+			Enum.AnimationPriority.Action2,
+			nil,
+			nil,
+			true
+		)
+	end)
 
 	rarityVFX(session)
 
@@ -561,15 +530,16 @@ DiggingMinigame.onClick = function(session)
 	-- print(session.rotation, session.targetRotation)
 	-- print(rotation, baseRot)
 
-	-- task.spawn(function()
-	-- 	Animations.LoadAnimation(
-	-- 		DigRadialTapSuccess,
-	-- 		Enum.AnimationPriority.Action2,
-	-- 		nil,
-	-- 		nil,
-	-- 		true
-	-- 	)
-	-- end)
+	task.spawn(function()
+		PlaySFX("DigDirt")
+		Animations.LoadAnimation(
+			DigRadialTapSuccess,
+			Enum.AnimationPriority.Action2,
+			nil,
+			nil,
+			true
+		)
+	end)
 
 	local isHit = false
 	local isCrit = false
@@ -614,7 +584,7 @@ DiggingMinigame.onClick = function(session)
 			session.hitSpring:setPosition(Color3.fromRGB(0, 255, 0))
 			pulseEffect(session.scope, session.rarityColor)
 
-			-- PlaySFX("DigHit")
+			PlaySFX("DigHit")
 
 			session.comboCount += 1
 
@@ -639,7 +609,7 @@ DiggingMinigame.onClick = function(session)
 
 			session.hitSpring:setPosition(Color3.fromRGB(0, 255, 0))
 
-			-- PlaySFX("Minigame Perfect")
+			PlaySFX("Minigame Perfect")
 
 			spawnNotification(session, "Good!", Color3.fromHex("f5ed05"), {
 				animateEntrance = true,
@@ -665,7 +635,7 @@ DiggingMinigame.onClick = function(session)
 		session.tickerColorSpring:setPosition(Color3.fromRGB(255, 0, 0))
 		session.hitSpring:setPosition(Color3.fromRGB(255, 0, 0))
 
-		-- PlaySFX("Error")
+		PlaySFX("Error")
 
 		CameraController:AddShake(0.6, 1.0, 0.3)
 
@@ -733,7 +703,7 @@ DiggingMinigame.Success = function(session)
 	if session.artifactInfo.Name == "Excalibur" then
 		session.jan:Remove("UpdateLoop")
 		session.billboard:Destroy()
-		session.Digging:loadNext(ExcaliburMinigame)
+		session.Digging.loadNext(ExcaliburMinigame)
 		return
 	end
 
@@ -743,9 +713,9 @@ DiggingMinigame.Success = function(session)
 		Artifacts.RarityOrderLUT[session.artifactData.Rarity]
 		<= Artifacts.RarityOrderLUT["Rare"]
 	then
-		-- PlaySFX("RareBelow")
+		PlaySFX("RareBelow")
 	else
-		-- PlaySFX("EpicAbove")
+		PlaySFX("EpicAbove")
 	end
 
 	local EndDigRE = Net:RemoteEvent("EndDig")
@@ -758,8 +728,8 @@ DiggingMinigame.Failure = function(session)
 	local EndDigRE = Net:RemoteEvent("EndDig")
 	EndDigRE:FireServer()
 	CameraController:AddShake(0.6, 1.0, 0.3)
-	-- PlaySFX("Error")
-	-- session.Digging:setCooldown(1)
+	PlaySFX("Error")
+	session.Digging.setCooldown(1)
 	session.jan:Cleanup()
 	spawnNotification(session, "FAIL!", Color3.fromRGB(255, 8, 8), {
 		lifetime = 2,

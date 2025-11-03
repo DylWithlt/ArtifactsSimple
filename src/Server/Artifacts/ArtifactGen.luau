@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+local GetPlayerShovelData =
+	require(ServerScriptService.Server.Shovel.GetPlayerShovelData)
 local deepCopy = require(ReplicatedStorage.Vendor.deepCopy)
 local filter = require(ReplicatedStorage.Vendor.TableUtil.filter)
 local getValues = require(ReplicatedStorage.Vendor.TableUtil.getValues)
@@ -33,8 +35,7 @@ export type LuckModifier = {
 
 export type GenerationOverride = {
 	-- Core generation overrides
-	overrideRarity: ((params: GenerationParams) -> string)?,
-	overrideArtifact: ((rarity: string, params: GenerationParams) -> string)?,
+	overrideArtifact: ((params: GenerationParams) -> string)?,
 	overrideModifier: ((
 		artifactName: string,
 		params: GenerationParams
@@ -428,63 +429,50 @@ end
 --[[
 	Selects an artifact based on rarity and region with override support
 ]]
-function ArtifactGenerator._selectArtifact(
-	selectedRarity: string,
-	params: GenerationParams
-): string
+--[[ 
+    Selects an artifact either by rarity (legacy) OR directly by artifact Chance
+    If selectedRarity == nil -> choose from all region artifacts using artifact.Chance (or params.artifactWeights override)
+--]]
+-- Selects an artifact based purely on artifact Chance (ignores rarities)
+function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 	params = params or {}
 
 	-- override hook
 	if params.overrides and params.overrides.overrideArtifact then
-		local result = params.overrides.overrideArtifact(selectedRarity, params)
+		local result = params.overrides.overrideArtifact(params)
 		if result then return result end
 	end
 
+	-- forcedArtifact shortcut
 	if params.forcedArtifact then return params.forcedArtifact end
 
 	-- Build the region pool (this already respects allowedArtifacts / forbiddenArtifacts)
 	local poolInfo = ArtifactGenerator._buildRegionLootPool(params)
 	local regionArtifacts = poolInfo.pool
 
-	-- Find artifacts matching the selected rarity
-	local rarityMatches = filter(regionArtifacts, function(a)
-		return a.Rarity == selectedRarity
-	end)
-
-	local commons = filter(regionArtifacts, function(a)
-		return a.Rarity == "Common"
-	end)
-
-	local function pickArtifactByChance(list, fallbackCommons)
-		if #list == 0 then
-			if #fallbackCommons > 0 then
-				local index = params.RNG
-						and params.RNG:NextInteger(1, #fallbackCommons)
-					or math.random(1, #fallbackCommons)
-				return fallbackCommons[index].Name
-			end
-			return nil
-		end
-
-		local values = map(list, function(a)
-			return a.Name
-		end)
-
-		local weights
-		if params.artifactWeights then
-			weights = map(list, function(a)
-				return params.artifactWeights[a.Name] or a.Chance or 0
-			end)
-		else
-			weights = map(list, function(a)
-				return a.Chance or 0
-			end)
-		end
-
-		return ArtifactGenerator._weightedRandom(values, weights, params.RNG)
+	-- Nothing available
+	if #regionArtifacts == 0 then
+		warn("no artifacts available for this region + filters")
+		return nil
 	end
 
-	return pickArtifactByChance(rarityMatches, commons)
+	-- Create names and weights arrays (use params.artifactWeights override if present)
+	local values = map(regionArtifacts, function(a)
+		return a.Name
+	end)
+	local weights
+	if params.artifactWeights then
+		weights = map(regionArtifacts, function(a)
+			return params.artifactWeights[a.Name] or a.Chance or 0
+		end)
+	else
+		weights = map(regionArtifacts, function(a)
+			return a.Chance or 0
+		end)
+	end
+
+	-- Use weighted random; _weightedRandom handles the total==0 case (uniform fallback)
+	return ArtifactGenerator._weightedRandom(values, weights, params.RNG)
 end
 
 --[[
@@ -699,6 +687,31 @@ function ArtifactGenerator._generateSecondaryTraits(
 	return secondary
 end
 
+function ArtifactGenerator.getSize(params: GenerationParams?): number
+	-- Use override if provided
+	params = params or {}
+
+	local function random()
+		return params.RNG or Random.new()
+	end
+
+	local sizes = getValues(Artifacts.Sizes)
+	local weights = map(sizes, function(v)
+		return v.Weight
+	end)
+
+	local picked = ArtifactGenerator._weightedRandom(
+		sizes,
+		weights,
+		params.RNG or Random.new()
+	)
+
+	local actualSize =
+		random():NextNumber(picked.sizeRange.Min, picked.sizeRange.Max)
+
+	return actualSize
+end
+
 --[[
 	Main artifact generation function with validation and override support
 ]]
@@ -716,15 +729,8 @@ function ArtifactGenerator.GenerateArtifact(
 
 	for attempt = 1, maxAttempts do
 		-- Select rarity and artifact
-		local selectedRarity = ArtifactGenerator._selectRarity(fullParams)
-		if not selectedRarity then
-			warn("No valid rarity available for region/filters")
-			return nil
-		end
-
-		local selectedArtifact =
-			ArtifactGenerator._selectArtifact(selectedRarity, fullParams)
-
+		-- Directly select an artifact by artifact Chance (rarities are ignored)
+		local selectedArtifact = ArtifactGenerator._selectArtifact(fullParams)
 		if not selectedArtifact then
 			warn("Failed to select an artifact")
 			return nil
@@ -768,6 +774,8 @@ function ArtifactGenerator.GenerateArtifact(
 			-- AdjustArtifactEndurance(selectedArtifact, modifier, Art_Mul)
 		end
 
+		local size = ArtifactGenerator.getSize(fullParams)
+
 		-- Create final artifact
 		local finalArtifact: ArtifactInfo = deepCopy {
 			ID = HttpService:GenerateGUID(),
@@ -779,6 +787,7 @@ function ArtifactGenerator.GenerateArtifact(
 			Multiplier = Art_Mul,
 			Player = nil,
 			Endurance = endurance,
+			Size = size,
 		}
 
 		-- Apply post-generation override
@@ -883,29 +892,23 @@ function ArtifactGenerator.GenerateArtifactForPlayer(
 		Shiny = 0.02,
 	}
 
-	-- local shovelLuckValue = shovelLuck or 0
+	local shovelLuckValue = GetPlayerShovelData(player).Luck
 
-	-- local shovelLuckModifiers = {
-	-- 	ArtifactGenerator.CreateLuckModifier(
-	-- 		"additive",
-	-- 		shovelLuckValue,
-	-- 		10,
-	-- 		nil
-	-- 	), -- apply shovel additive luck (priority 10)
-	-- }
+	local shovelLuckModifiers = {
+		ArtifactGenerator.CreateLuckModifier(
+			"additive",
+			shovelLuckValue,
+			10,
+			nil
+		), -- apply shovel additive luck (priority 10)
+	}
 
-	-- If you want the active buff to *multiply* all luck rather than just doubling the value:
-	-- if ShovelBuff and ShovelBuff > 1 then
-	-- 	table.insert(
-	-- 		shovelLuckModifiers,
-	-- 		ArtifactGenerator.CreateLuckModifier(
-	-- 			"multiplicative",
-	-- 			ShovelBuff,
-	-- 			20,
-	-- 			nil
-	-- 		)
-	-- 	)
-	-- end
+	if player:GetAttribute("Luck") then
+		table.insert(
+			shovelLuckModifiers,
+			ArtifactGenerator.CreateLuckModifier("multiplicative", 2, 10)
+		)
+	end
 
 	local params: GenerationParams = {
 		-- region = region,

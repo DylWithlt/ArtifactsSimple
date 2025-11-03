@@ -78,6 +78,7 @@ Shovels.Enchantements = {
 
 Shovels.Data = {
 	["Wooden"] = {
+		ID = "Wooden",
 		Name = "Wooden Shovel",
 		ImageID = "rbxassetid://138449935698885",
 		Price = 0,
@@ -98,6 +99,7 @@ Shovels.Data = {
 		Order = 1,
 	},
 	["Primal"] = {
+		ID = "Primal",
 		Name = "Primal Shovel",
 		ImageID = "rbxassetid://72657648318170",
 		Price = 7500,
@@ -118,6 +120,7 @@ Shovels.Data = {
 		Order = 2,
 	},
 	["Steel"] = {
+		ID = "Steel",
 		Name = "Steel Shovel",
 		ImageID = "rbxassetid://114042875213034",
 		Price = 25000,
@@ -138,6 +141,7 @@ Shovels.Data = {
 		Order = 3,
 	},
 	["Copper"] = {
+		ID = "Copper",
 		Name = "Copper Shovel",
 		ImageID = "rbxassetid://93980795930939",
 		Price = 75000,
@@ -158,6 +162,7 @@ Shovels.Data = {
 		Order = 4,
 	},
 	["Gold"] = {
+		ID = "Gold",
 		Name = "Gold Shovel",
 		ImageID = "rbxassetid://137014388208031",
 		Price = 175000,
@@ -178,6 +183,7 @@ Shovels.Data = {
 		Order = 5,
 	},
 	["Sapphire"] = {
+		ID = "Sapphire",
 		Name = "Sapphire Shovel",
 		ImageID = "rbxassetid://91733959170699",
 		Price = 400000,
@@ -198,6 +204,7 @@ Shovels.Data = {
 		Order = 6,
 	},
 	["Diamond"] = {
+		ID = "Diamond",
 		Name = "Diamond Shovel",
 		ImageID = "rbxassetid://128566098433662",
 		Price = 1000000,
@@ -218,6 +225,7 @@ Shovels.Data = {
 		Order = 7,
 	},
 	["Obsidian"] = {
+		ID = "Obsidian",
 		Name = "Obsidian Shovel",
 		ImageID = "rbxassetid://110377180363616",
 		Price = 2300000,
@@ -238,6 +246,7 @@ Shovels.Data = {
 		Order = 8,
 	},
 	["Crystal"] = {
+		ID = "Crystal",
 		Name = "Crystal Shovel",
 		ImageID = "rbxassetid://124349866170631",
 		Price = 5_000_000,
@@ -258,14 +267,6 @@ Shovels.Data = {
 		Order = 9,
 	},
 }
-
-function Shovels:GetShovel(name)
-	return self.Data[name]
-end
-
-function Shovels:GetAllShovels()
-	return self.Data
-end
 
 function Shovels:GetTool(shovelName)
 	return ReplicatedStorage.Assets.Tools.Shovels:FindFirstChild(

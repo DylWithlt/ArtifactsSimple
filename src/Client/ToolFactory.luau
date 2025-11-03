@@ -20,9 +20,9 @@ return function(props: {
 	local function registerTool(tool, character)
 		tracked[tool] = true
 		tool.Equipped:Connect(function()
-			equipped(tool)
+			equipped(tool, jan)
 		end)
-		if tool.Parent == player.Character then equipped(tool) end
+		if tool.Parent == player.Character then equipped(tool, jan) end
 
 		tool.Activated:Connect(function()
 			if props.activated then props.activated(tool, jan) end
@@ -31,6 +31,7 @@ return function(props: {
 		tool.AncestryChanged:Connect(function(parent)
 			if tool.Parent == player.Character then return end
 			if props.unequipped then props.unequipped(tool, jan) end
+			jan:Cleanup()
 		end)
 	end
 

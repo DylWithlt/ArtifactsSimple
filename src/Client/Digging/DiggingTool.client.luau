@@ -2,10 +2,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local Animations = require(StarterPlayer.StarterPlayerScripts.Client.Animations)
 local DiggingMinigame = require(
 	StarterPlayer.StarterPlayerScripts.Client.Digging.minigames.DiggingMinigame
 )
 local Net = require(ReplicatedStorage.Packages.Net)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 local ToolFactory =
 	require(StarterPlayer.StarterPlayerScripts.Client.ToolFactory)
 
@@ -14,7 +16,22 @@ local player = Players.LocalPlayer
 local minigameModule = nil
 local activeSession = nil
 
+local cooldown = 0
+local function setCooldown(t)
+	cooldown = os.clock() + t
+end
+
+local function loadNext(newModule)
+	minigameModule = newModule
+	activeSession = newModule.Start(activeSession)
+end
+
 local function canUse()
+	if os.clock() < cooldown then
+		PlaySFX("Error")
+		return false
+	end
+
 	return true
 end
 
@@ -32,7 +49,11 @@ local function startNewSession()
 	activeSession = DiggingMinigame.Start(
 		data.artifactInfo,
 		data.equippedShovel,
-		data.cframe
+		data.cframe,
+		{
+			setCooldown = setCooldown,
+			loadNext = loadNext,
+		}
 	)
 	if not activeSession then
 		minigameModule = nil
@@ -62,12 +83,27 @@ ToolFactory {
 	filter = function(tool)
 		return tool:HasTag("DiggingTool")
 	end,
-	equipped = function()
+	equipped = function(tool, jan)
 		print("activated shovel")
-		if activeSession then activeSession.jan:Destroy() end
+		if activeSession then activeSession.jan:Cleanup() end
+
+		local ToolMotor6DRF: RemoteEvent = Net:RemoteFunction("ToolMotor6D")
+		ToolMotor6DRF:InvokeServer()
+
+		Animations.LoadAnimation(
+			ReplicatedStorage.Assets.Animations.ShovelIdle,
+			Enum.AnimationPriority.Idle,
+			true,
+			false
+		)
+		jan:Add(function()
+			Animations.StopLoadedAnimation(
+				ReplicatedStorage.Assets.Animations.ShovelIdle
+			)
+		end)
 	end,
-	unequipped = function()
-		print("unequipped")
+	unequipped = function(tool, jan)
+		-- print("unequipped")
 		if activeSession then activeSession.jan:Destroy() end
 	end,
 }

@@ -12,7 +12,7 @@ local ShovelComponent = {}
 local KEY = "Shovels"
 ProfileTemplate.register(KEY, {
 	Equipped = "Wooden",
-	Owned = { "Wooden" },
+	Owned = { Wooden = true },
 })
 
 function ShovelComponent:add(player: Player)

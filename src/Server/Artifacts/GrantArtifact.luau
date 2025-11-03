@@ -13,4 +13,5 @@ return function(player, artifactInfo, isDug: boolean?)
 		meta = artifactInfo,
 	}
 	AddItemToInventory(player, entry)
+	GrantArtifactTool(player, entry)
 end

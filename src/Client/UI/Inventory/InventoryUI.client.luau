@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local StarterPlayer = game:GetService("StarterPlayer")
 local UserInputService = game:GetService("UserInputService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
@@ -10,6 +11,9 @@ local FormatNumber = require(ReplicatedStorage.Shared.Modules.FormatNumber)
 local FormatWithCommas =
 	require(ReplicatedStorage.Shared.Modules.FormatWithCommas)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
+local LocalShovelTracker = require(
+	StarterPlayer.StarterPlayerScripts.Client.UI.Inventory.LocalShovelTracker
+)
 local Net = require(ReplicatedStorage.Packages.Net)
 local filter = require(ReplicatedStorage.Vendor.TableUtil.filter)
 local getKeys = require(ReplicatedStorage.Vendor.TableUtil.getKeys)
@@ -159,13 +163,7 @@ local function toggleToolEquip(tool)
 end
 
 do -- shovel
-	local shovel = scope:Value(nil)
-	player.Backpack.ChildAdded:Connect(function(inst)
-		if inst:HasTag("DiggingTool") then shovel:set(inst) end
-	end)
-	for _, v in player.Backpack:GetChildren() do
-		if v:HasTag("DiggingTool") then shovel:set(v) end
-	end
+	local shovel = LocalShovelTracker
 
 	scope:Hydrate(hotbarUI.Toolbar.ShovelSpot) {
 		[Fusion.OnEvent("Activated")] = function()
@@ -218,29 +216,67 @@ do -- tool tip
 		end),
 	}
 	scope:Hydrate(tooltip.RarityText) {
+		RichText = true,
 		Text = scope:Computed(function(use)
 			local item = use(hoveredItem)
 			if not item then return "" end
+			if item:GetAttribute("Type") == "Consumable" then
+				return item:GetAttribute("Name") or "Potion"
+			end
+			if item:GetAttribute("Type") ~= "Artifact" then return "" end
 
-			return item:GetAttribute("Name") or ""
-		end),
-		TextColor3 = scope:Computed(function(use)
-			local item = use(hoveredItem)
-			if not item then return Color3.fromRGB(255, 255, 255) end
+			local names = {}
 
-			local rarity = item:GetAttribute("Rarity")
-			if not rarity then return Color3.fromRGB(255, 255, 255) end
+			local function sizeDisplay()
+				local size = Artifacts:GetSizeName(item:GetAttribute("Size"))
+				if not size then return end
+				if size == "Normal" then return end
 
-			local rarityData = Artifacts.Rarities[rarity]
-			if not rarityData then return Color3.fromRGB(255, 255, 255) end
+				local sizeInfo = Artifacts.Sizes[size]
+				if not size then return end
 
-			return rarityData.Color or Color3.fromRGB(255, 255, 255)
+				local sizeName = sizeInfo.DisplayName or sizeInfo.Name
+				if sizeName:len() > 0 then
+					sizeName ..= " "
+				end
+
+				local color = sizeInfo.Color or Color3.fromRGB(236, 236, 52)
+
+				table.insert(
+					names,
+					`<font color="##{color:ToHex()}">{sizeName}</font>`
+				)
+			end
+
+			local function nameDisplay()
+				local name = item:GetAttribute("Name") or ""
+
+				local rarity = item:GetAttribute("Rarity")
+				if not rarity then return end
+
+				local rarityData = Artifacts.Rarities[rarity]
+				if not rarityData then return end
+
+				local rarityColor = rarityData.Color
+					or Color3.fromRGB(255, 255, 255)
+
+				table.insert(
+					names,
+					`<font color="##{rarityColor:ToHex()}">{name}</font>`
+				)
+			end
+
+			sizeDisplay()
+			nameDisplay()
+
+			return table.concat(names, " ")
 		end),
 	}
 	scope:Hydrate(tooltip.ConditionText) {
 		Text = scope:Computed(function(use)
 			local item = use(hoveredItem)
 			if not item then return "" end
+			if item:GetAttribute("Type") ~= "Artifact" then return "" end
 
 			local conditionInfo = Artifacts:GetConditionFromValue(
 				item:GetAttribute("ConditionValue")
@@ -253,6 +289,9 @@ do -- tool tip
 		TextColor3 = scope:Computed(function(use)
 			local item = use(hoveredItem)
 			if not item then return Color3.fromRGB(255, 255, 255) end
+			if item:GetAttribute("Type") ~= "Artifact" then
+				return Color3.fromRGB(255, 255, 255)
+			end
 
 			local conditionInfo = Artifacts:GetConditionFromValue(
 				item:GetAttribute("ConditionValue")
@@ -271,7 +310,8 @@ do -- tool tip
 			local item = use(hoveredItem)
 			if not item then return "" end
 
-			return `{FormatNumber(item:GetAttribute("Value")) or "~"} Gold`
+			local value = item:GetAttribute("Value")
+			return `{value and FormatNumber(value) or "~"} Gold`
 		end),
 	}
 
@@ -318,6 +358,8 @@ local function createItemFrame(scope, tool)
 		image = data.ImageID
 		rarity = data.Rarity
 		gradient = Artifacts.Rarities[rarity].Gradient
+	elseif toolType == "Consumable" then
+		name = tool:GetAttribute("Name")
 	end
 
 	local isFavorited = useAttribute(scope, tool, "Favorited")

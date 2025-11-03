@@ -16,4 +16,5 @@ return {
 	Toughness = 11,
 	Digsite = "Valuable",
 	Endurance = 1500,
+	Pedestal = "Marble Base",
 }

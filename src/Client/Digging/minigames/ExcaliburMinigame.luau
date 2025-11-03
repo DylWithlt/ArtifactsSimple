@@ -5,6 +5,9 @@ local SoundService = game:GetService("SoundService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local TweenService = game:GetService("TweenService")
 
+local Animations = require(StarterPlayer.StarterPlayerScripts.Client.Animations)
+local CameraController =
+	require(StarterPlayer.StarterPlayerScripts.Client.CameraController)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local Net = require(ReplicatedStorage.Packages.Net)
 
@@ -66,9 +69,12 @@ end
 -- local AnimationsFolder = ReplicatedStorage.Resources
 -- 	:WaitForChild("Assets")
 -- 	:WaitForChild("Animations")
--- local PullingExcalibur = AnimationsFolder:WaitForChild("ExcaliburPulling")
--- local FinalPullExcalibur = AnimationsFolder:WaitForChild("ExcaliburPull")
--- local ExcaliburStartPull = AnimationsFolder:WaitForChild("ExcaliburStart")
+local PullingExcalibur =
+	ReplicatedStorage.Assets.Animations:WaitForChild("ExcaliburPulling")
+local FinalPullExcalibur =
+	ReplicatedStorage.Assets.Animations:WaitForChild("ExcaliburPull")
+local ExcaliburStartPull =
+	ReplicatedStorage.Assets.Animations:WaitForChild("ExcaliburStart")
 
 ExcaliburMinigame.Start = function(session)
 	local scope = Fusion.scoped(Fusion)
@@ -103,26 +109,26 @@ ExcaliburMinigame.Start = function(session)
 		excaliburTrack:Stop()
 	end)
 
-	-- Animations.LoadAnimation(
-	-- 	PullingExcalibur,
-	-- 	Enum.AnimationPriority.Action,
-	-- 	true,
-	-- 	false
-	-- )
-	-- session.jan:Add(function()
-	-- 	Animations.LoadAnimation(
-	-- 		PullingExcalibur,
-	-- 		Enum.AnimationPriority.Action,
-	-- 		true,
-	-- 		true
-	-- 	)
-	-- 	Animations.LoadAnimation(
-	-- 		FinalPullExcalibur,
-	-- 		Enum.AnimationPriority.Action,
-	-- 		false,
-	-- 		false
-	-- 	)
-	-- end)
+	Animations.LoadAnimation(
+		PullingExcalibur,
+		Enum.AnimationPriority.Action,
+		true,
+		false
+	)
+	session.jan:Add(function()
+		Animations.LoadAnimation(
+			PullingExcalibur,
+			Enum.AnimationPriority.Action,
+			true,
+			true
+		)
+		Animations.LoadAnimation(
+			FinalPullExcalibur,
+			Enum.AnimationPriority.Action,
+			false,
+			false
+		)
+	end)
 
 	return session
 end
@@ -198,7 +204,7 @@ ExcaliburMinigame.onClick = function(session)
 		`x{session.hitCount} taps!`,
 		Color3.fromRGB(250, 255, 97)
 	)
-	session.CameraController:AddShake(0.6, 1.0, 0.3)
+	CameraController:AddShake(0.6, 1.0, 0.3)
 	pulseEffect(session.scope, Color3.fromRGB(250, 255, 97))
 	if Fusion.peek(session.progress) >= 100 then
 		ExcaliburMinigame.Success(session)
@@ -232,7 +238,7 @@ ExcaliburMinigame.Success = function(session)
 	local finishDigRE = Net:RemoteEvent("FinishDig")
 	finishDigRE:FireServer()
 
-	session.Digging:setCooldown(1)
+	session.Digging.setCooldown(1)
 	session.jan:Cleanup()
 end
 
@@ -240,7 +246,7 @@ ExcaliburMinigame.Failure = function(session)
 	local digFailedRE = Net:RemoteEvent("DigFailed")
 	digFailedRE:FireServer()
 
-	session.Digging:setCooldown(1)
+	session.Digging.setCooldown(1)
 	session.jan:Cleanup()
 end
 

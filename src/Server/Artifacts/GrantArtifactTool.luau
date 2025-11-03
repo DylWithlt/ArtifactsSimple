@@ -17,15 +17,9 @@ return function(player, inventoryEntry)
 	tool:SetAttribute("ConditionValue", inventoryEntry.meta.Multiplier)
 	tool:SetAttribute(
 		"Value",
-		Artifacts:GetValueFromArtifact(
-			inventoryEntry.meta.Name,
-			inventoryEntry.meta.Modifier,
-			inventoryEntry.meta.Secondary,
-			inventoryEntry.meta.Condition,
-			inventoryEntry.meta.Variant,
-			inventoryEntry.meta.Multiplier
-		)
+		Artifacts:GetValueFromArtifact(inventoryEntry.meta)
 	)
+	tool:SetAttribute("Size", inventoryEntry.meta.Size)
 	tool:SetAttribute("Type", "Artifact")
 	tool.Parent = player.Backpack
 	return tool
