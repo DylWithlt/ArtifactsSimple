@@ -21,7 +21,6 @@ Potions.Data = {
 		DisplayName = "Full Auto Potion",
 	},
 }
-
 Potions.Lut = {}
 for _, v in Potions.Data do
 	Potions.Lut[v.Name] = v

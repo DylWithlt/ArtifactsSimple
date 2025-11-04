@@ -298,11 +298,14 @@ function ArtifactGenerator._calculateLuck(params: GenerationParams): number
 			return a.priority < b.priority
 		end)
 
+		local combinedAdditive = 1
 		for _, modifier in ipairs(sortedModifiers) do
 			-- Check filter if provided
 			if not modifier.filter or modifier.filter(params) then
-				if modifier.type == "additive" then
+				if modifier.Type == "fixed" then
 					luck = luck + modifier.value
+				elseif modifier.type == "additive" then
+					combinedAdditive += modifier.value
 				elseif modifier.type == "multiplicative" then
 					luck = luck * modifier.value
 				elseif modifier.type == "override" then
@@ -310,6 +313,7 @@ function ArtifactGenerator._calculateLuck(params: GenerationParams): number
 				end
 			end
 		end
+		luck *= combinedAdditive
 	end
 
 	-- Apply global multiplier
@@ -892,21 +896,35 @@ function ArtifactGenerator.GenerateArtifactForPlayer(
 		Shiny = 0.02,
 	}
 
-	local shovelLuckValue = GetPlayerShovelData(player).Luck
+	local shovelData = GetPlayerShovelData(player)
+	local shovelLuckValue = shovelData.Luck
+	if player:GetAttribute("MoreLuck") then
+		if shovelData.Order < 9 then
+			shovelLuckValue *= 2
+		else
+			shovelLuckValue *= 1.25
+		end
+	end
 
 	local shovelLuckModifiers = {
-		ArtifactGenerator.CreateLuckModifier(
-			"additive",
-			shovelLuckValue,
-			10,
-			nil
-		), -- apply shovel additive luck (priority 10)
+		ArtifactGenerator.CreateLuckModifier("fixed", shovelLuckValue, 10, nil), -- apply shovel additive luck (priority 10)
 	}
 
 	if player:GetAttribute("Luck") then
 		table.insert(
 			shovelLuckModifiers,
 			ArtifactGenerator.CreateLuckModifier("multiplicative", 2, 10)
+		)
+	end
+
+	local globalLuckLevel = workspace:GetAttribute("LuckLevel")
+	if globalLuckLevel then
+		table.insert(
+			shovelLuckModifiers,
+			ArtifactGenerator.CreateLuckModifier(
+				"multiplicative",
+				2 ^ globalLuckLevel
+			)
 		)
 	end
 

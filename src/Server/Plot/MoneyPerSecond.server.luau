@@ -21,7 +21,12 @@ task.spawn(function()
 				local entry = placedComp.items[v.placedId]
 
 				local goldBoost = 1
-				if player:GetAttribute("GoldBoost") then goldBoost = 2 end
+				if player:GetAttribute("GoldBoost") then
+					goldBoost += 1
+				end
+				if player:GetAttribute("50PercentIncomeBoost") then
+					goldBoost += 0.5
+				end
 
 				entry.earned = math.round(
 					(entry.earned or 0)
