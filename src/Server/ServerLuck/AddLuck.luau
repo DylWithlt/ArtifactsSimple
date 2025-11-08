@@ -8,5 +8,8 @@ return function(luckLevel: number, durationInSeconds: number)
 	end
 
 	local currentDuration = workspace:GetAttribute("LuckTimer")
-	workspace:GetAttribute("LuckTimer", currentDuration + durationInSeconds)
+	workspace:SetAttribute(
+		"LuckTimer",
+		(currentDuration or 0) + durationInSeconds
+	)
 end

@@ -1,4 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 -- ReplicatedStorage/Data/Shovels.lua
 local Shovels = {}
 
@@ -79,57 +81,57 @@ Shovels.Enchantements = {
 Shovels.Data = {
 	["Wooden"] = {
 		ID = "Wooden",
-		Name = "Wooden Shovel",
-		ImageID = "rbxassetid://138449935698885",
 		Price = 0,
-		Robux = 50,
-		DevProduct = 138449935698885,
 
 		Luck = 5,
-		Power = 18,
+		Power = 15,
 		Damage = 12,
 
-		Rarity = "Common",
 		DigPower = 1,
+		Order = 1,
 		BaseValue = 50,
+		MaxDiggableRarity = Artifacts.RarityOrderLUT.Uncommon,
+
+		-- cosmetic details
+		Name = "Wooden Shovel",
+		Rarity = "Common",
+		ImageID = "rbxassetid://138449935698885",
 		Description = "Temporary description text.",
 		BackgroundColor = Color3.fromRGB(181, 115, 0),
 		GlowClor = Color3.fromRGB(122, 81, 0),
 		LeftColor = Color3.fromRGB(67, 47, 0),
-		Order = 1,
 	},
 	["Primal"] = {
 		ID = "Primal",
-		Name = "Primal Shovel",
-		ImageID = "rbxassetid://72657648318170",
-		Price = 7500,
-		Robux = 50,
-		DevProduct = 130870479678766,
+		Price = 15_000,
 
-		Luck = 10,
+		Luck = 8,
 		Power = 18,
-		Damage = 16,
+		Damage = 24,
+		Order = 2,
+		MaxDiggableRarity = Artifacts.RarityOrderLUT.Rare,
 
+		-- cosmetic details
+		Name = "Primal Shovel",
 		Rarity = "Common",
+		ImageID = "rbxassetid://72657648318170",
 		DigPower = 1,
 		BaseValue = 50,
 		Description = "Temporary description text.",
 		BackgroundColor = Color3.fromRGB(189, 195, 199),
 		GlowClor = Color3.fromRGB(153, 153, 153),
 		LeftColor = Color3.fromRGB(71, 71, 71),
-		Order = 2,
 	},
 	["Steel"] = {
 		ID = "Steel",
 		Name = "Steel Shovel",
 		ImageID = "rbxassetid://114042875213034",
-		Price = 25000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 75_000,
 
-		Luck = 15,
+		Luck = 10,
 		Power = 22,
-		Damage = 17,
+		Damage = 45,
+		MaxDiggableRarity = Artifacts.RarityOrderLUT.Epic,
 
 		Rarity = "Uncommon",
 		DigPower = 1,
@@ -144,13 +146,12 @@ Shovels.Data = {
 		ID = "Copper",
 		Name = "Copper Shovel",
 		ImageID = "rbxassetid://93980795930939",
-		Price = 75000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 300_000,
 
-		Luck = 20,
-		Power = 23,
-		Damage = 18,
+		Luck = 12,
+		Power = 25,
+		Damage = 80,
+		MaxDiggableRarity = Artifacts.RarityOrderLUT.Legendary,
 
 		Rarity = "Epic",
 		DigPower = 1,
@@ -165,13 +166,12 @@ Shovels.Data = {
 		ID = "Gold",
 		Name = "Gold Shovel",
 		ImageID = "rbxassetid://137014388208031",
-		Price = 175000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 1_500_000,
 
-		Luck = 25,
-		Power = 24,
-		Damage = 21,
+		Luck = 16,
+		Power = 27,
+		Damage = 125,
+		MaxDiggableRarity = Artifacts.RarityOrderLUT.Mythic,
 
 		Rarity = "Rare",
 		DigPower = 1,
@@ -186,13 +186,11 @@ Shovels.Data = {
 		ID = "Sapphire",
 		Name = "Sapphire Shovel",
 		ImageID = "rbxassetid://91733959170699",
-		Price = 400000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 20_000_000,
 
-		Luck = 30,
-		Power = 27,
-		Damage = 23,
+		Luck = 20,
+		Power = 29,
+		Damage = 185,
 
 		Rarity = "Epic",
 		DigPower = 1,
@@ -207,13 +205,11 @@ Shovels.Data = {
 		ID = "Diamond",
 		Name = "Diamond Shovel",
 		ImageID = "rbxassetid://128566098433662",
-		Price = 1000000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 110_000_000,
 
-		Luck = 36,
-		Power = 27,
-		Damage = 25,
+		Luck = 24,
+		Power = 31,
+		Damage = 260,
 
 		Rarity = "Legendary",
 		DigPower = 1,
@@ -228,13 +224,11 @@ Shovels.Data = {
 		ID = "Obsidian",
 		Name = "Obsidian Shovel",
 		ImageID = "rbxassetid://110377180363616",
-		Price = 2300000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 750_500_000,
 
-		Luck = 42,
-		Power = 31,
-		Damage = 28,
+		Luck = 30,
+		Power = 33,
+		Damage = 360,
 
 		Rarity = "Mythic",
 		DigPower = 1,
@@ -249,13 +243,11 @@ Shovels.Data = {
 		ID = "Crystal",
 		Name = "Crystal Shovel",
 		ImageID = "rbxassetid://124349866170631",
-		Price = 5_000_000,
-		Robux = 0,
-		DevProduct = 0,
+		Price = 3_900_000_000,
 
-		Luck = 50,
+		Luck = 35,
 		Power = 35,
-		Damage = 31,
+		Damage = 500,
 
 		Rarity = "Mythic",
 		DigPower = 1,

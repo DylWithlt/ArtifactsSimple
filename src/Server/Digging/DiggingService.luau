@@ -1,14 +1,19 @@
 local CollectionService = game:GetService("CollectionService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local ArtifactGen = require(ServerScriptService.Server.Artifacts.ArtifactGen)
+local ArtifactGenServer =
+	require(ServerScriptService.Server.Artifacts.ArtifactGenServer)
 local DiggingSessionComponent = require(
 	ServerScriptService.Server.Digging.Components.DiggingSessionComponent
 )
+local DugArtifact =
+	require(ServerScriptService.Server.Digging.Signals.DugArtifact)
 local GrantArtifact =
 	require(ServerScriptService.Server.Artifacts.GrantArtifact)
 local InventoryComponent =
 	require(ServerScriptService.Server.Player.Components.InventoryComponent)
+local NotifyPlayer =
+	require(ServerScriptService.Server.Notifications.NotifyPlayer)
 local ShovelComponent =
 	require(ServerScriptService.Server.Player.Components.ShovelComponent)
 
@@ -16,11 +21,15 @@ local DiggingService = {}
 
 function DiggingService.BeginDig(player)
 	-- create artifact
+	if DiggingSessionComponent.get(player) then
+		warn("digging session still active")
+		return
+	end
 
 	local character = player.Character
 	if not character then return end
 
-	local artifactInfo = ArtifactGen.GenerateArtifactForPlayer(player)
+	local artifactInfo = ArtifactGenServer.GenerateArtifactForPlayer(player)
 
 	local raycastParams = RaycastParams.new()
 	raycastParams.FilterType = Enum.RaycastFilterType.Include
@@ -34,6 +43,10 @@ function DiggingService.BeginDig(player)
 		workspace:Raycast(cf.Position, Vector3.new(0, -5, 0), raycastParams)
 	if not ray then
 		warn("no ground found!")
+		NotifyPlayer:Fire(player, {
+			Message = `You can't dig here!`,
+		})
+
 		return
 	end
 
@@ -47,6 +60,7 @@ function DiggingService.BeginDig(player)
 
 	groundCFrame = CFrame.new(ray.Position) - diff
 
+	DiggingSessionComponent.remove(player)
 	DiggingSessionComponent.add(player, artifactInfo)
 
 	return {
@@ -58,12 +72,13 @@ end
 
 function DiggingService.EndDig(player, success)
 	local comp = DiggingSessionComponent.get(player)
-	DiggingSessionComponent.remove(player)
 	if comp and success then
 		-- do reward
 		print("rewarding")
+		DugArtifact:Fire(player, comp.artifactData)
 		GrantArtifact(player, comp.artifactData, true)
 	end
+	DiggingSessionComponent.remove(player)
 end
 
 return DiggingService

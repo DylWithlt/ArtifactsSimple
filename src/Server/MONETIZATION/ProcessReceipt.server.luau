@@ -23,10 +23,16 @@ MarketplaceService.ProcessReceipt = function(
 	end
 
 	local succ, res = pcall(function()
-		processor(player)
+		return processor(player)
 	end)
-	if not succ then warn("product purchase failed", res) end
-	if not res then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	if not succ then
+		warn("product purchase failed", res)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if not res then
+		warn("no res for processor", `{receiptInfo.ProductId}`)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 
-	return Enum.ProductPurchaseDecision.NotProcessedYet
+	return Enum.ProductPurchaseDecision.PurchaseGranted
 end

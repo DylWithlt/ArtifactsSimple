@@ -3,8 +3,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 return function(context, players, artifactName: string, amount: number)
 	local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
-	local ArtifactGen =
-		require(ServerScriptService.Server.Artifacts.ArtifactGen)
+	local ArtifactGen = require(ReplicatedStorage.Shared.Artifacts.ArtifactGen)
 	local GrantArtifact =
 		require(ServerScriptService.Server.Artifacts.GrantArtifact)
 	for _, player in players do

@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local ArtifactGen = require(ServerScriptService.Server.Artifacts.ArtifactGen)
+local ArtifactGen = require(ReplicatedStorage.Shared.Artifacts.ArtifactGen)
 local GrantArtifact =
 	require(ServerScriptService.Server.Artifacts.GrantArtifact)
 local GrantGold = require(ServerScriptService.Server.Gold.GrantGold)
@@ -11,11 +11,14 @@ local AddLuck = require(ServerScriptService.Server.ServerLuck.AddLuck)
 local GrantRandomPotion =
 	require(ServerScriptService.Server.Potions.GrantRandomPotion)
 local GrantShovel = require(ServerScriptService.Server.Shovel.GrantShovel)
+local GrantSpin = require(ServerScriptService.Server.SpinWheel.GrantSpin)
+local IncrementStarterPack =
+	require(ServerScriptService.Server.StarterPack.IncrementStarterPack)
 local ProductProcessorRegistry =
 	require(ServerScriptService.Server.MONETIZATION.ProductProcessorRegistry)
 
 ProductProcessorRegistry.register(
-	`{Products.formName.StarterPack1.ProductId}`,
+	`{Products.fromName.StarterPack1.ProductId}`,
 	function(player)
 		GrantGold(player, 50_000)
 		for i = 1, 2 do
@@ -26,10 +29,12 @@ ProductProcessorRegistry.register(
 			forcedRarity = "Rare",
 		}
 		GrantArtifact(player, artifactInfo, false)
+		IncrementStarterPack(player)
+		return true
 	end
 )
 ProductProcessorRegistry.register(
-	`{Products.formName.StarterPack2.ProductId}`,
+	`{Products.fromName.StarterPack2.ProductId}`,
 	function(player)
 		GrantGold(player, 175_000)
 		for i = 1, 2 do
@@ -41,12 +46,15 @@ ProductProcessorRegistry.register(
 		}
 		GrantArtifact(player, artifactInfo, false)
 
-		-- TODO: Wheel Spins
+		GrantSpin(player)
 		GrantShovel(player, "Copper")
+		IncrementStarterPack(player)
+
+		return true
 	end
 )
 ProductProcessorRegistry.register(
-	`{Products.formName.StarterPack3.ProductId}`,
+	`{Products.fromName.StarterPack3.ProductId}`,
 	function(player)
 		GrantGold(player, 300_000)
 		local artifactInfo = ArtifactGen.GenerateArtifact {
@@ -54,7 +62,10 @@ ProductProcessorRegistry.register(
 		}
 		GrantArtifact(player, artifactInfo, false)
 		AddLuck(2, 15 * 60)
-		-- TODO: Wheel Spins
+		GrantSpin(player)
+		IncrementStarterPack(player)
+
+		return true
 	end
 )
 

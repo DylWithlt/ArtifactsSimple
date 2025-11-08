@@ -10,8 +10,8 @@ return function(player, data, placedSpot)
 	data.placedSpot = placedSpot.Name
 	data.earned = 0
 
-	placed.items[data.ID] = data
-	if not placed.typeIndex[data.Type] then placed.typeIndex[data.Type] = {} end
-	table.insert(placed.typeIndex[data.Type], data.ID)
+	table.insert(placed.data.items, data)
+	placed.lut[data.ID] = data
+
 	return data
 end

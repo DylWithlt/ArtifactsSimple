@@ -6,15 +6,19 @@ local Animations = require(StarterPlayer.StarterPlayerScripts.Client.Animations)
 local DiggingMinigame = require(
 	StarterPlayer.StarterPlayerScripts.Client.Digging.minigames.DiggingMinigame
 )
+local MinigameState =
+	require(StarterPlayer.StarterPlayerScripts.Client.Digging.MinigameState)
 local Net = require(ReplicatedStorage.Packages.Net)
+local NotifyPlayer = require(
+	StarterPlayer.StarterPlayerScripts.Client.UI.Notifications.NotifyPlayer
+)
 local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 local ToolFactory =
 	require(StarterPlayer.StarterPlayerScripts.Client.ToolFactory)
 
 local player = Players.LocalPlayer
 
-local minigameModule = nil
-local activeSession = nil
+local minigameState = MinigameState
 
 local cooldown = 0
 local function setCooldown(t)
@@ -22,13 +26,16 @@ local function setCooldown(t)
 end
 
 local function loadNext(newModule)
-	minigameModule = newModule
-	activeSession = newModule.Start(activeSession)
+	minigameState.minigameModule = newModule
+	minigameState.activeSession = newModule.Start(minigameState.activeSession)
 end
 
 local function canUse()
 	if os.clock() < cooldown then
 		PlaySFX("Error")
+		NotifyPlayer {
+			Message = `Not so fast!`,
+		}
 		return false
 	end
 
@@ -37,33 +44,36 @@ end
 
 local BeginDigRF = Net:RemoteFunction("BeginDig")
 
-local function startNewSession()
-	if activeSession then activeSession.jan:Destroy() end
+local function startNewSession(await)
+	if minigameState.activeSession then
+		minigameState.activeSession.jan:Destroy()
+	end
 	local data: { artifactInfo: {}, shovelInfo: {} } = BeginDigRF:InvokeServer()
 	if not data then
 		warn("excavate returned nothing.")
 		return
 	end
 
-	minigameModule = DiggingMinigame
-	activeSession = DiggingMinigame.Start(
+	minigameState.minigameModule = DiggingMinigame
+	minigameState.activeSession = DiggingMinigame.Start(
 		data.artifactInfo,
 		data.equippedShovel,
 		data.cframe,
 		{
 			setCooldown = setCooldown,
 			loadNext = loadNext,
+			startNewSession = startNewSession,
 		}
 	)
-	if not activeSession then
-		minigameModule = nil
+	if not minigameState.activeSession then
+		minigameState.minigameModule = nil
 
 		warn("failed to start dig session")
 		return
 	end
-	activeSession.jan:Add(function()
-		activeSession = nil
-		minigameModule = nil
+	minigameState.activeSession.jan:Add(function()
+		minigameState.activeSession = nil
+		minigameState.minigameModule = nil
 	end)
 end
 
@@ -71,21 +81,22 @@ ToolFactory {
 	activated = function()
 		if not canUse() then return end
 
-		if not activeSession then
+		if not minigameState.activeSession then
 			startNewSession()
 			return
 		end
-		if not minigameModule then return end
-		if not activeSession then return end
+		if not minigameState.minigameModule then return end
+		if not minigameState.activeSession then return end
 
-		minigameModule.onClick(activeSession)
+		minigameState.minigameModule.onClick(minigameState.activeSession)
 	end,
 	filter = function(tool)
 		return tool:HasTag("DiggingTool")
 	end,
 	equipped = function(tool, jan)
-		print("activated shovel")
-		if activeSession then activeSession.jan:Cleanup() end
+		if minigameState.activeSession then
+			minigameState.activeSession.jan:Cleanup()
+		end
 
 		local ToolMotor6DRF: RemoteEvent = Net:RemoteFunction("ToolMotor6D")
 		ToolMotor6DRF:InvokeServer()
@@ -104,6 +115,10 @@ ToolFactory {
 	end,
 	unequipped = function(tool, jan)
 		-- print("unequipped")
-		if activeSession then activeSession.jan:Destroy() end
+		if minigameState.activeSession then
+			minigameState.activeSession.jan:Destroy()
+		end
+		local EndDigRE = Net:RemoteEvent("EndDig")
+		EndDigRE:FireServer(false)
 	end,
 }

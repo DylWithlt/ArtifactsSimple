@@ -2,14 +2,17 @@ local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
-local InjectLifecycleSignals = require(ServerScriptService.Server.InjectLifecycleSignals)
-local ProfileTemplate = require(ServerScriptService.Server.Player.ProfileTemplate)
-local World = require(ServerScriptService.Server.World)
+local InjectLifecycleSignals =
+	require(ServerScriptService.Server.InjectLifecycleSignals)
 local ProfileStore = require(ServerStorage.ServerPackages.ProfileStore)
+local ProfileTemplate =
+	require(ServerScriptService.Server.Player.ProfileTemplate)
+local World = require(ServerScriptService.Server.World)
 
 local ProfileComponent = {}
 
-local PlayerStore = ProfileStore.New("PlayerStore-Dev1", ProfileTemplate.registry).Mock
+local PlayerStore =
+	ProfileStore.New("PlayerStore-Dev3", ProfileTemplate.registry)
 
 local function LoadProfile(player)
 	local profile = PlayerStore:StartSessionAsync(`{player.UserId}`, {
@@ -45,6 +48,7 @@ function ProfileComponent:add(player)
 end
 
 function ProfileComponent:removed(player, profile)
+	print(profile.Data)
 	profile:EndSession()
 end
 

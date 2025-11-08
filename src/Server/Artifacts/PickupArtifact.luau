@@ -3,6 +3,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local AddItemToInventory =
 	require(ServerScriptService.Server.Inventory.AddItemToInventory)
+local ArtifactPickedUpSignal =
+	require(ServerScriptService.Server.Artifacts.Signals.ArtifactPickedUpSignal)
 local GrantArtifactTool =
 	require(ServerScriptService.Server.Artifacts.GrantArtifactTool)
 local PlacedComponent =
@@ -12,14 +14,18 @@ local RemoveItemFromPlaced =
 
 return function(player, slotName)
 	local placed = PlacedComponent.get(player)
-	if not placed then return end
-	if not placed.typeIndex.Artifact then return end
+	if not placed then
+		warn("no placed component for", player)
+		return
+	end
+
+	-- print("picking up", slotName, placed)
 
 	local toBeRemoved = {}
-	for _, v in placed.typeIndex.Artifact do
-		if placed.items[v].placedSpot == slotName then
-			print("removing id...", v)
-			table.insert(toBeRemoved, v)
+	for _, entry in placed.data.items do
+		if entry.placedSpot == slotName then
+			-- print("removing id...", entry.ID)
+			table.insert(toBeRemoved, entry.ID)
 		end
 	end
 	for _, v in toBeRemoved do
@@ -29,5 +35,9 @@ return function(player, slotName)
 			continue
 		end
 		AddItemToInventory(player, entry)
+		GrantArtifactTool(player, entry)
 	end
+	ArtifactPickedUpSignal:Fire()
+
+	-- print("finished picking up artifact.")
 end

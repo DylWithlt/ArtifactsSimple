@@ -9,6 +9,7 @@ local InventoryComponent =
 local Net = require(ReplicatedStorage.Packages.Net)
 local RemoveItemFromInventory =
 	require(ServerScriptService.Server.Inventory.RemoveItemFromInventory)
+local SellArtifact = require(ServerScriptService.Server.Merchant.SellArtifact)
 
 local SellInventoryRF = Net:RemoteFunction("SellInventory")
 
@@ -20,19 +21,18 @@ function SellInventoryRF.OnServerInvoke(player: Player)
 
 	local total = 0
 	local toBeRemoved = {}
-	for id, entry in inventory.items do
+	for id, entry in inventory.data.items do
 		if entry.Favorited then continue end
 		if entry.Type ~= "Artifact" then continue end
+		if entry.meta.Favorited then continue end
 
 		total += Artifacts:GetValueFromArtifact(entry.meta)
-		table.insert(toBeRemoved, id)
+		table.insert(toBeRemoved, entry.ID)
 	end
 
 	for _, v in toBeRemoved do
-		RemoveItemFromInventory(player, v)
+		SellArtifact(player, v)
 	end
-
-	GrantGold(player, total)
 
 	return `Sold {#toBeRemoved} items for {FormatNumber(total)} Gold`
 end

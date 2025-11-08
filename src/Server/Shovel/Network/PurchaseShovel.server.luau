@@ -6,6 +6,9 @@ local GoldComponent =
 local GrantGold = require(ServerScriptService.Server.Gold.GrantGold)
 local GrantShovel = require(ServerScriptService.Server.Shovel.GrantShovel)
 local Net = require(ReplicatedStorage.Packages.Net)
+local NotifyPlayer =
+	require(ServerScriptService.Server.Notifications.NotifyPlayer)
+local PlaySFXSignal = require(ServerScriptService.Server.SFX.PlaySFXSignal)
 local ShovelComponent =
 	require(ServerScriptService.Server.Player.Components.ShovelComponent)
 local ShovelPurchased =
@@ -30,12 +33,17 @@ PurchaseShovelRE.OnServerEvent:Connect(function(player: Player, shovelId)
 
 	local goldComp = GoldComponent.get(player)
 	if goldComp.Amount < price then
-		print("can't afford this")
+		NotifyPlayer:Fire(player, {
+			Message = "You can't afford this shovel!",
+		})
+		PlaySFXSignal:Fire(player, "NotEnoughMoney")
 		return
 	end
 
 	GrantGold(player, -price)
 	GrantShovel(player, shovelId)
+
+	PlaySFXSignal:Fire(player, "Purchase")
 
 	ShovelPurchased:Fire(player, shovelId)
 end)

@@ -1,12 +1,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local ActivePageValue =
+	require(StarterPlayer.StarterPlayerScripts.Client.UI.ActivePageValue)
 local DialogueRegistry = require(
 	StarterPlayer.StarterPlayerScripts.Client.Dialogue.Dialogue.DialogueRegistry
-)
-local Net = require(ReplicatedStorage.Packages.Net)
-local ShovelMerchantEnabled = require(
-	StarterPlayer.StarterPlayerScripts.Client.UI.Shovels.ShovelMerchantEnabled
 )
 
 return DialogueRegistry.register("Tools", {
@@ -14,7 +12,7 @@ return DialogueRegistry.register("Tools", {
 		return {
 			text = "Hello. I am shovel guy.",
 			action = function(dialogue)
-				ShovelMerchantEnabled:set(true)
+				ActivePageValue:set("ShovelMerchant")
 			end,
 		}
 	end,

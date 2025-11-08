@@ -4,9 +4,10 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 
+local Animations = {}
 local LoadedAnimations = {}
 
-local Animations = {}
+local trackedAnimatorDestroyer = nil
 
 function Animations.LoadAnimation(
 	Animation: Animation,
@@ -25,6 +26,12 @@ function Animations.LoadAnimation(
 
 	local animator = humanoid:FindFirstChild("Animator") :: Animator
 	if not animator then return end
+	if not trackedAnimatorDestroyer then
+		trackedAnimatorDestroyer = animator.AncestryChanged:Connect(function()
+			LoadedAnimations = {}
+			trackedAnimatorDestroyer = nil
+		end)
+	end
 
 	local loadedAnimation = LoadedAnimations[Animation]
 	if loadedAnimation then

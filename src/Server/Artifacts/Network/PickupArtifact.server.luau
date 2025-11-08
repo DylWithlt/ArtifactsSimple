@@ -9,6 +9,7 @@ local PlotService = require(ServerScriptService.Server.Plot.PlotService)
 local PickupArtifactRE = Net:RemoteEvent("PickupArtifact")
 
 PickupArtifactRE.OnServerEvent:Connect(function(player, artifactSpot)
+	print("recv pickup artifact")
 	PickupArtifact(player, artifactSpot.Name)
 	PlotService.CollectFromSpot(player, artifactSpot.Name)
 	PlotService.ClearSpot(player, artifactSpot.Name)

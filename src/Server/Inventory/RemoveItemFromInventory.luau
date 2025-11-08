@@ -9,16 +9,15 @@ return function(player: Player, id)
 	local inventory = InventoryComponent.get(player)
 	if not inventory then return end
 
-	local entry = inventory.items[id]
+	local entry = inventory.lut[id]
 	if not entry then return end
 
-	local typeIndex = inventory.typeIndex[entry.Type]
 	repeat
-		local idx = table.find(typeIndex, id)
-		if idx then table.remove(typeIndex, idx) end
+		local idx = table.find(inventory.data.items, entry)
+		if idx then table.remove(inventory.data.items, idx) end
 	until not idx
 
-	inventory.items[id] = nil
+	inventory.lut[id] = nil
 
 	DestroyToolWithId(player, id)
 

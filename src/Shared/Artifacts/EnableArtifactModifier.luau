@@ -1,7 +1,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
-local Artifacts = require(ReplicatedStorage.Shared.Data.Artifacts)
+local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+
 return function(model: Model, artifactinfo)
 	local Root = model:FindFirstChild("Root")
 	if not Root then return end

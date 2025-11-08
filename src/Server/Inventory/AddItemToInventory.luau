@@ -20,9 +20,6 @@ return function(player, data: { ID: string, Type: string })
 		return
 	end
 
-	inventory.items[data.ID] = data
-	if not inventory.typeIndex[data.Type] then
-		inventory.typeIndex[data.Type] = {}
-	end
-	table.insert(inventory.typeIndex[data.Type], data.ID)
+	table.insert(inventory.data.items, data)
+	inventory.lut[data.ID] = data
 end

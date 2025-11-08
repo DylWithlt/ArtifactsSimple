@@ -1,7 +1,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 
 local player = Players.LocalPlayer
 
@@ -18,6 +20,7 @@ return function(dialogue)
 		local textLen = text:len()
 		for i = 1, textLen do
 			billboard.TextLabel.Text = text:sub(1, i)
+			PlaySFX("Typewriter")
 
 			local l = text:sub(i, i)
 			if l == "." or l == "?" or l == "!" or l == ";" or l == ":" then

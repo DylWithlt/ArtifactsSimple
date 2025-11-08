@@ -10,51 +10,59 @@ local IsKeybind =
 
 local player = Players.LocalPlayer
 
-local function activateSprint()
-	local char = player.Character
-	if not char then return end
-	local hum = char:FindFirstChildWhichIsA("Humanoid")
-	if not hum then return end
-	if hum.WalkSpeed == 0 then return end
-
-	TweenService
-		:Create(
-			workspace.CurrentCamera,
-			TweenInfo.new(0.5),
-			{ FieldOfView = 100 }
-		)
-		:Play()
-	TweenService:Create(hum, TweenInfo.new(0.1), { WalkSpeed = 32 }):Play()
+local function characterAdded(character)
+	local hum = character:WaitForChild("Humanoid")
+	hum.WalkSpeed = 24
 end
 
-local function deactivateSprint()
-	local char = player.Character
-	if not char then return end
-	local hum = char:FindFirstChildWhichIsA("Humanoid")
-	if not hum then return end
+player.CharacterAdded:Connect(characterAdded)
+if player.Character then characterAdded(player.Character) end
 
-	TweenService
-		:Create(
-			workspace.CurrentCamera,
-			TweenInfo.new(0.5),
-			{ FieldOfView = 70 }
-		)
-		:Play()
+-- local function activateSprint()
+-- 	local char = player.Character
+-- 	if not char then return end
+-- 	local hum = char:FindFirstChildWhichIsA("Humanoid")
+-- 	if not hum then return end
+-- 	if hum.WalkSpeed == 0 then return end
 
-	if hum.WalkSpeed ~= 0 then
-		TweenService:Create(hum, TweenInfo.new(0.1), { WalkSpeed = 18 }):Play()
-	end
-end
+-- 	TweenService
+-- 		:Create(
+-- 			workspace.CurrentCamera,
+-- 			TweenInfo.new(0.5),
+-- 			{ FieldOfView = 100 }
+-- 		)
+-- 		:Play()
+-- 	TweenService:Create(hum, TweenInfo.new(0.1), { WalkSpeed = 32 }):Play()
+-- end
 
-UserInputService.InputBegan:Connect(function(inp, gpe)
-	if gpe then return end
-	if IsKeybind("Sprint", inp) then activateSprint() end
-end)
+-- local function deactivateSprint()
+-- 	local char = player.Character
+-- 	if not char then return end
+-- 	local hum = char:FindFirstChildWhichIsA("Humanoid")
+-- 	if not hum then return end
 
-UserInputService.InputEnded:Connect(function(inp, gpe)
-	if gpe then return end
-	if IsKeybind("Sprint", inp) then deactivateSprint() end
-end)
+-- 	TweenService
+-- 		:Create(
+-- 			workspace.CurrentCamera,
+-- 			TweenInfo.new(0.5),
+-- 			{ FieldOfView = 70 }
+-- 		)
+-- 		:Play()
+
+-- 	if hum.WalkSpeed ~= 0 then
+-- 		TweenService:Create(hum, TweenInfo.new(0.1), { WalkSpeed = 18 }):Play()
+-- 	end
+-- end
+
+-- UserInputService.InputBegan:Connect(function(inp, gpe)
+-- 	if gpe then return end
+-- 	if IsKeybind("Sprint", inp) then activateSprint() end
+-- end)
+
+-- UserInputService.InputEnded:Connect(function(inp, gpe)
+-- 	if gpe then return end
+-- 	if IsKeybind("Sprint", inp) then deactivateSprint() end
+-- end)
 
 -- local artifactsUI = player.PlayerGui:WaitForChild("ArtifactsUI")
 -- local sprintButton = artifactsUI.HUD.Controls.SprintButton

@@ -2,6 +2,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+local GetRebirthIncomeBoost =
+	require(ServerScriptService.Server.Rebirth.GetRebirthIncomeBoost)
 local PlacedComponent =
 	require(ServerScriptService.Server.Player.Components.PlacedComponent)
 local PlotComponent =
@@ -13,12 +15,11 @@ task.spawn(function()
 	while task.wait(1) do
 		for player, comps in World.query { PlacedComponent, PlotComponent } do
 			local placedComp = comps[PlacedComponent]
-			if not placedComp.typeIndex.Artifact then continue end
-
 			local plotComp = comps[PlotComponent]
+
 			for _, v in plotComp.plotSpots do
 				if not v.placedId then continue end
-				local entry = placedComp.items[v.placedId]
+				local entry = placedComp.lut[v.placedId]
 
 				local goldBoost = 1
 				if player:GetAttribute("GoldBoost") then
@@ -27,6 +28,12 @@ task.spawn(function()
 				if player:GetAttribute("50PercentIncomeBoost") then
 					goldBoost += 0.5
 				end
+				local friendsCount = player:GetAttribute("FriendsInServer")
+				if friendsCount then
+					goldBoost += 0.05 * friendsCount
+				end
+
+				goldBoost += GetRebirthIncomeBoost(player)
 
 				entry.earned = math.round(
 					(entry.earned or 0)

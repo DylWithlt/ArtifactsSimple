@@ -335,6 +335,86 @@ function Artifacts:GetSizeName(sizeNumber): string?
 	return nil
 end
 
+function Artifacts:GetOddsStr(artifactInfo)
+	local artifactData = Artifacts.Data[artifactInfo.Name]
+
+	local chance = artifactData.Chance
+
+	local modifier = Artifacts.PrimaryModifiers[artifactInfo.Modifier]
+	if modifier then
+		chance *= modifier.Chance
+	end
+
+	local condition = Artifacts.Conditions[artifactInfo.Condition]
+	if condition and condition.Chance then
+		chance *= artifactInfo.Multiplier
+	end
+
+	local size = Artifacts.Sizes[Artifacts:GetSizeName(artifactInfo.Size)]
+	if size and size.Weight then
+		chance *= size.Weight
+	end
+
+	return `1/{math.ceil(1 / chance) * 232}`
+end
+
+function Artifacts:getSizeDisplay(sizeNumber)
+	local sizeName = Artifacts:GetSizeName(sizeNumber)
+	local sizeInfo = ArtifactSizes[sizeName]
+
+	return `<font color="##{(sizeInfo and sizeInfo.Color or Color3.fromRGB(
+		236,
+		236,
+		52
+	)):ToHex()}">{sizeName}</font>`
+end
+
+function Artifacts:getModifierDisplay(modifierName)
+	local modifierData = ArtifactPrimaryModifiers[modifierName]
+
+	return `<font color="##{modifierData.Color:ToHex()}">{modifierData.Name}</font>`
+end
+
+function Artifacts:getConditionDisplay(conditionName)
+	return `<font color="##{Artifacts:GetColorFromCondition(conditionName)
+		:ToHex()}">{conditionName}</font>`
+end
+
+function Artifacts:getRichName(artifactName)
+	local artifactInfo = Artifacts.Data[artifactName]
+	local rarityData = Artifacts.Rarities[artifactInfo.Rarity]
+
+	return `<font color="##{rarityData.Color:ToHex()}">{artifactInfo.Name}</font>`
+end
+
+function Artifacts:getArtifactString(artifactInfo)
+	local pieces = {}
+	if artifactInfo.Size then
+		if Artifacts:GetSizeName(artifactInfo.Size) ~= "Normal" then
+			table.insert(pieces, Artifacts:getSizeDisplay(artifactInfo.Size))
+		end
+	end
+	if artifactInfo.Modifier then
+		if artifactInfo.Modifier ~= "None" then
+			table.insert(
+				pieces,
+				Artifacts:getModifierDisplay(artifactInfo.Modifier)
+			)
+		end
+	end
+	if artifactInfo.Condition then
+		table.insert(
+			pieces,
+			Artifacts:getConditionDisplay(artifactInfo.Condition)
+		)
+	end
+	if artifactInfo.Name then
+		table.insert(pieces, Artifacts:getRichName(artifactInfo.Name))
+	end
+
+	return table.concat(pieces, " ")
+end
+
 -- Price Change
 -- PriceHike.ScaleValues(Artifacts)
 

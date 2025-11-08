@@ -9,18 +9,22 @@ Potions.Data = {
 		Name = "Luck",
 		ModelName = "LuckPotion",
 		DisplayName = "x2 Luck Potion",
+		ImageID = "rbxassetid://86028318310357",
 	},
 	{
 		Name = "GoldBoost",
 		ModelName = "GoldBoostPotion",
 		DisplayName = "x2 Gold Potion",
+		ImageID = "rbxassetid://82105826062386",
 	},
 	{
-		Name = "FullAuto",
-		ModelName = "FullAutoPotion",
-		DisplayName = "Full Auto Potion",
+		Name = "AutoDig",
+		ModelName = "AutoDigPotion",
+		DisplayName = "Auto Dig Potion",
+		ImageID = "rbxassetid://89344383372016",
 	},
 }
+
 Potions.Lut = {}
 for _, v in Potions.Data do
 	Potions.Lut[v.Name] = v

@@ -18,8 +18,10 @@ return function(props: {
 	end
 
 	local function registerTool(tool, character)
+		if tracked[tool] then return end
 		tracked[tool] = true
 		tool.Equipped:Connect(function()
+			print("equipped", tool)
 			equipped(tool, jan)
 		end)
 		if tool.Parent == player.Character then equipped(tool, jan) end
@@ -35,23 +37,21 @@ return function(props: {
 		end)
 	end
 
-	local function characterAdded(character)
-		-- track tools
+	local function getDiggingTools()
+		for _, v in player.Backpack:GetChildren() do
+			if not v:IsA("Tool") then continue end
+			if not props.filter(v) then continue end
 
-		local function getDiggingTools()
-			for _, v in player.Backpack:GetChildren() do
-				if not v:IsA("Tool") then continue end
-				if tracked[v] then continue end
-				if not props.filter(v) then continue end
-
-				registerTool(v)
-			end
+			registerTool(v)
 		end
+	end
 
-		player.Backpack.ChildAdded:Connect(getDiggingTools)
+	local function trackBackpack()
+		local backpack = player:FindFirstChild("Backpack")
+		backpack.ChildAdded:Connect(getDiggingTools)
 		getDiggingTools()
 	end
 
-	player.CharacterAdded:Connect(characterAdded)
-	if player.Character then characterAdded(player.Character) end
+	player.ChildAdded:Connect(trackBackpack)
+	trackBackpack()
 end

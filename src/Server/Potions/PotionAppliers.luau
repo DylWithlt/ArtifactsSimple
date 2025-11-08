@@ -15,10 +15,10 @@ local potionAppliers = {
 			AddBuff(player, "GoldBoost", potionInfo.durationInSeconds)
 		end,
 	},
-	FullAuto = {
-		Name = "FullAuto",
+	AutoDig = {
+		Name = "AutoDig",
 		apply = function(player, potionInfo)
-			AddBuff(player, "FullAuto", potionInfo.durationInSeconds)
+			AddBuff(player, "AutoDig", potionInfo.durationInSeconds)
 		end,
 	},
 }

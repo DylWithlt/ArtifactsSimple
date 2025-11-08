@@ -2,6 +2,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local GetPlayerShovelData =
+	require(ServerScriptService.Server.Shovel.GetPlayerShovelData)
 local ShovelComponent =
 	require(ServerScriptService.Server.Player.Components.ShovelComponent)
 local Shovels = require(ReplicatedStorage.Shared.Shovels)
@@ -30,8 +32,11 @@ return function(player)
 		warn("no shovel found with name", shovelComp.Equipped)
 		return
 	end
+	local shovelData = GetPlayerShovelData(player)
+
 	tool = tool:Clone()
 	tool:SetAttribute("Name", shovelComp.Equipped)
+	tool:SetAttribute("DisplayName", shovelData.Name)
 	tool:AddTag("DiggingTool")
 	tool.Parent = player.Backpack
 end

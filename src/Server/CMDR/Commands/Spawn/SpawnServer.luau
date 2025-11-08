@@ -1,10 +1,13 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local ArtifactGenServer =
+	require(ServerScriptService.Server.Artifacts.ArtifactGenServer)
+
 return function(context, players, artifact)
-	local ArtifactGen =
-		require(ServerScriptService.Server.Artifacts.ArtifactGen)
 	for _, player in players do
-		ArtifactGen.ForceArtifact(player, artifact)
+		ArtifactGenServer.ForceArtifact(player, artifact)
 	end
 
 	return "Successfully added gold for players."

@@ -10,6 +10,7 @@ local PlotSetSignal =
 local PlotAssignedRE = Net:RemoteEvent("PlotAssigned")
 
 PlotAssignedRE.OnClientEvent:Connect(function(plot)
+	warn("recv plot assign")
 	PlotInfo.plot = plot
 	PlotSetSignal:Fire(plot)
 end)

@@ -20,7 +20,7 @@ DrinkPotionRE.OnServerEvent:Connect(function(player: Player, inventoryId)
 	local inventory = InventoryComponent.get(player)
 	if not inventory then return end
 
-	local item = inventory.items[inventoryId]
+	local item = inventory.lut[inventoryId]
 	if not item then
 		warn("no item", inventoryId)
 		return

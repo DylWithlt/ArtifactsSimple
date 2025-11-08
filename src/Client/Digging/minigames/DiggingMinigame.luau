@@ -1,14 +1,19 @@
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local TweenService = game:GetService("TweenService")
 
+local AddConditionTexture =
+	require(ReplicatedStorage.Shared.Artifacts.AddConditionTexture)
 local Animations = require(StarterPlayer.StarterPlayerScripts.Client.Animations)
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local CameraController =
 	require(StarterPlayer.StarterPlayerScripts.Client.CameraController)
+local EnableArtifactModifier =
+	require(ReplicatedStorage.Shared.Artifacts.EnableArtifactModifier)
 local ExcaliburMinigame = require(
 	StarterPlayer.StarterPlayerScripts.Client.Digging.minigames.ExcaliburMinigame
 )
@@ -17,6 +22,10 @@ local Janitor = require(ReplicatedStorage.Packages.Janitor)
 local Net = require(ReplicatedStorage.Packages.Net)
 local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 local Shovels = require(ReplicatedStorage.Shared.Shovels)
+local debounce = require(ReplicatedStorage.Vendor.FnUtil.debounce)
+local toggleEmitterEnabled =
+	require(ReplicatedStorage.Vendor.toggleEmitterEnabled)
+local useAttribute = require(ReplicatedStorage.Vendor.FusionUtil.useAttribute)
 
 local DiggingBillboardTemplate = ReplicatedStorage.Assets.UI.DiggingBillboard
 -- local ExcavatingBillboardTemplate =
@@ -98,8 +107,13 @@ local function createLocalArtifactModel(session)
 
 	local template = Artifacts:GetModel(artifactName, true)
 	if not template then return nil end
-	local clone = template:Clone()
+	local clone: any = template:Clone()
 	-- ensure PrimaryPart
+
+	for _, v in clone:GetDescendants() do
+		if v:IsA("BasePart") then v.CanCollide = false end
+	end
+
 	if not clone.PrimaryPart then
 		clone.PrimaryPart = clone:FindFirstChild("Root")
 			or clone:FindFirstChildWhichIsA("BasePart")
@@ -113,6 +127,9 @@ local function createLocalArtifactModel(session)
 		)
 	end)
 	clone.Parent = workspace -- local-only visuals
+
+	EnableArtifactModifier(clone, session.artifactInfo)
+	AddConditionTexture(clone, session.artifactInfo)
 
 	-- EnableArtifactModifier(clone, session.artifactInfo)
 
@@ -290,9 +307,9 @@ local function smokeVFX(session)
 
 	for _, emitter in vfxClone:GetDescendants() do
 		if not emitter:IsA("ParticleEmitter") then continue end
-		emitter.Lifetime = NumberRange.new(1 + normalized * 0.5)
-		emitter.Speed = NumberRange.new(2 + normalized * 4)
-		emitter.Rate = 0
+		-- emitter.Lifetime = NumberRange.new(1 + normalized * 0.5)
+		-- emitter.Speed = NumberRange.new(2 + normalized * 4)
+		-- emitter.Rate = 0
 
 		local emitCount = emitter:GetAttribute("EmitCount") or defaultEmitCount
 		emitter:Emit(emitCount)
@@ -304,15 +321,14 @@ local function smokeVFX(session)
 end
 
 local function finishVFX(session)
-	local vfxClone, emitCount, speed, lifetime
-
-	vfxClone = ReplicatedStorage.Assets.VFX.DiggingVFX.FinishEffect:Clone()
+	local vfxClone =
+		ReplicatedStorage.Assets.VFX.DiggingVFX.FinishEffect:Clone()
 	vfxClone:PivotTo(session.groundCFrame)
 	vfxClone.Parent = workspace
 
 	for _, emitter in vfxClone:GetDescendants() do
 		if not emitter:IsA("ParticleEmitter") then continue end
-		local emitCount = emitter:GetAttribute("EmitCount") or emitCount or 4
+		local emitCount = emitter:GetAttribute("EmitCount") or 4
 		emitter:Emit(emitCount)
 	end
 
@@ -326,7 +342,10 @@ local function rarityVFX(session)
 
 	local percentage = (Fusion.peek(session.progress) / session.Endurance)
 
-	local vfxModel = Vfx.Rarities:FindFirstChild(session.artifactData.Rarity)
+	local vfxFold = Vfx.Rarities:FindFirstChild(session.artifactData.Rarity)
+	if not vfxFold then return end
+
+	local vfxModel = vfxFold:FindFirstChild("Burst")
 	if not vfxModel then return end
 
 	local vfxClone = vfxModel:Clone()
@@ -343,9 +362,72 @@ local function rarityVFX(session)
 
 	for _, emitter in vfxClone:GetDescendants() do
 		if not emitter:IsA("ParticleEmitter") then continue end
-		emitter.Lifetime = NumberRange.new(1 + normalized * 0.5)
-		emitter.Speed = NumberRange.new(2 + normalized * 4)
-		emitter.Rate = 0
+		-- emitter.Lifetime = NumberRange.new(1 + normalized * 0.5)
+		-- emitter.Speed = NumberRange.new(2 + normalized * 4)
+		-- emitter.Rate = 0
+
+		local emitCount = emitter:GetAttribute("EmitCount") or defaultEmitCount
+		emitter:Emit(emitCount)
+	end
+
+	task.delay(3, function()
+		if vfxClone then vfxClone:Destroy() end
+	end)
+end
+
+local function sustainedRarityVFX(session)
+	local vfxFold = Vfx.Rarities:FindFirstChild(session.artifactData.Rarity)
+	if not vfxFold then return end
+
+	local vfxModel = vfxFold:FindFirstChild("Sustained")
+	if not vfxModel then return end
+
+	local vfxClone = vfxModel:Clone()
+	toggleEmitterEnabled(vfxClone, false)
+	session.jan:Add(function()
+		toggleEmitterEnabled(vfxClone, false)
+		Debris:AddItem(vfxClone, 3)
+	end)
+
+	vfxClone:PivotTo(session.groundCFrame + Vector3.yAxis * 2.5)
+	-- vfxClone.Transparency = 1
+	-- vfxClone.Anchored = true
+	-- vfxClone.CanCollide = false
+	-- vfxClone.Size = rootPartOrScale.Size / 2
+	vfxClone.Parent = workspace
+
+	toggleEmitterEnabled(vfxClone, true)
+
+	return vfxClone
+end
+
+local function modifierVFX(session)
+	local percentage = (Fusion.peek(session.progress) / session.Endurance)
+
+	local modifierFold =
+		Vfx.Modifiers:FindFirstChild(session.artifactInfo.Modifier)
+	if not modifierFold then return end
+
+	local vfxModel = modifierFold:FindFirstChild("Burst")
+	if not vfxModel then return end
+
+	local vfxClone = vfxModel:Clone()
+	vfxClone:PivotTo(session.groundCFrame + Vector3.yAxis * 2.5)
+	-- vfxClone.Transparency = 1
+	-- vfxClone.Anchored = true
+	-- vfxClone.CanCollide = false
+	-- vfxClone.Size = rootPartOrScale.Size / 2
+	vfxClone.Parent = workspace
+
+	local clampedPercentage = math.clamp(percentage, 0, 100)
+	local normalized = clampedPercentage / 100
+	local defaultEmitCount = math.floor(5 + normalized * 15)
+
+	for _, emitter in vfxClone:GetDescendants() do
+		if not emitter:IsA("ParticleEmitter") then continue end
+		-- emitter.Lifetime = NumberRange.new(1 + normalized * 0.5)
+		-- emitter.Speed = NumberRange.new(2 + normalized * 4)
+		-- emitter.Rate = 0
 
 		local emitCount = emitter:GetAttribute("EmitCount") or defaultEmitCount
 		emitter:Emit(emitCount)
@@ -379,6 +461,37 @@ local function pulseEffect(scope, color)
 		ui:Destroy()
 	end)
 end
+
+local scope = Fusion.scoped(Fusion)
+local autoDigEnabled = scope:Value(false)
+local autoDig = useAttribute(scope, player, "AutoDig")
+local permAutoDig = useAttribute(scope, player, "PermanentAutoDig")
+
+local autoDigAvailable = scope:Computed(function(use)
+	local _autoDig = use(autoDig)
+	return use(permAutoDig) ~= nil or (_autoDig and _autoDig > 0)
+end)
+
+local ui = player.PlayerGui:WaitForChild("UI")
+
+scope:Hydrate(ui.HUD.AutoDigToggle) {
+	[Fusion.OnEvent("Activated")] = function()
+		autoDigEnabled:set(not Fusion.peek(autoDigEnabled))
+	end,
+	Visible = scope:Computed(function(use)
+		return use(autoDigAvailable)
+	end),
+}
+
+scope:Hydrate(ui.HUD.AutoDigToggle.AutoDigLabel) {
+	Text = scope:Computed(function(use)
+		local status = if use(autoDigEnabled)
+			then `<font color="#00FF21">On</font>`
+			else `<font color="#FF0021">Off</font>`
+
+		return `Auto Dig: {status}`
+	end),
+}
 
 DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 	local ground = getGround(cframe)
@@ -471,6 +584,8 @@ DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 	end)
 
 	rarityVFX(session)
+	modifierVFX(session)
+	sustainedRarityVFX(session)
 
 	if
 		session.shovelInfo.Power >= 27
@@ -522,7 +637,7 @@ DiggingMinigame.updateTargetSpot = function(session)
 		+ session.critAngleSize
 end
 
-DiggingMinigame.onClick = function(session)
+DiggingMinigame.onClick = debounce(function(session)
 	if session.grace > 0 then return end
 	if session.pauseTimer and session.pauseTimer > 0 then return end
 	if not session.billboard or not session.billboard.Parent then return end
@@ -661,7 +776,7 @@ DiggingMinigame.onClick = function(session)
 
 	session.rotationDirection *= -1
 	DiggingMinigame.updateTargetSpot(session)
-end
+end)
 
 local function updateUI(session, dt)
 	session.rotation = (
@@ -669,6 +784,29 @@ local function updateUI(session, dt)
 		+ dt * 360 * session.rotSpeed * session.rotationDirection
 	) % 360
 	session.billboard.QuickTimeUI.Center.Ticker.Rotation = session.rotation
+
+	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		local rot = session.rotation
+		local start = session.startSuccessRot
+		local successSize = session.successAngleSize
+		-- local critSize = session.critAngleSize
+
+		-- if autoCrit then
+		-- 	if
+		-- 		isAngleInRange(
+		-- 			rot,
+		-- 			start + successSize / 2 - critSize / 2,
+		-- 			critSize
+		-- 		)
+		-- 	then
+		-- 		DiggingMinigame.onClick(session)
+		-- 	end
+		-- else
+		if isAngleInRange(rot, start, successSize) then
+			DiggingMinigame.onClick(session)
+		end
+		-- end
+	end
 end
 
 DiggingMinigame.Update = function(session, dt)
@@ -699,7 +837,7 @@ DiggingMinigame.Update = function(session, dt)
 	updateUI(session, dt)
 end
 
-DiggingMinigame.Success = function(session)
+DiggingMinigame.Success = debounce(function(session)
 	if session.artifactInfo.Name == "Excalibur" then
 		session.jan:Remove("UpdateLoop")
 		session.billboard:Destroy()
@@ -718,11 +856,20 @@ DiggingMinigame.Success = function(session)
 		PlaySFX("EpicAbove")
 	end
 
-	local EndDigRE = Net:RemoteEvent("EndDig")
-	EndDigRE:FireServer(true)
+	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		local EndDigRF = Net:RemoteFunction("EndDig")
+		EndDigRF:InvokeServer(true)
+	else
+		local EndDigRE = Net:RemoteEvent("EndDig")
+		EndDigRE:FireServer(true)
+	end
 
 	session.jan:Cleanup()
-end
+
+	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		session.Digging.startNewSession(true)
+	end
+end)
 
 DiggingMinigame.Failure = function(session)
 	local EndDigRE = Net:RemoteEvent("EndDig")

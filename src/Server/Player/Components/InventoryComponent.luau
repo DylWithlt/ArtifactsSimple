@@ -12,13 +12,19 @@ local InventoryComponent = {}
 local KEY = "Inventory"
 ProfileTemplate.register(KEY, {
 	items = {},
-	typeIndex = {},
 })
 
 function InventoryComponent:add(player: Player)
 	local profile = ProfileComponent.get(player)
 
-	return profile.Data[KEY]
+	local ret = {}
+	ret.data = profile.Data[KEY]
+	ret.lut = {}
+	for _, v in ret.data.items do
+		ret.lut[v.ID] = v
+	end
+
+	return ret
 end
 
 return World.factory(InjectLifecycleSignals(InventoryComponent))

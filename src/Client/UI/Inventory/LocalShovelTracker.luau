@@ -10,15 +10,11 @@ local scope = Fusion.scoped(Fusion)
 player.PlayerGui:WaitForChild("UI") -- if you remove this it stops working...
 
 local shovel = scope:Value(nil)
--- scope:Observer(shovel):onBind(function()
--- 	print("shovel", Fusion.peek(shovel))
--- end)
+scope:Observer(shovel):onBind(function()
+	print("shovel", Fusion.peek(shovel))
+end)
 
-task.spawn(function()
-	player.Backpack.ChildAdded:Connect(function(inst)
-		-- print("inst adedd")
-		if inst:HasTag("DiggingTool") then shovel:set(inst) end
-	end)
+local function upd()
 	for _, v: Instance in player.Backpack:GetChildren() do
 		-- print("inst in backpack", v)
 		if v:HasTag("DiggingTool") then
@@ -26,6 +22,25 @@ task.spawn(function()
 			shovel:set(v)
 		end
 	end
+
+	if player.Character then
+		local _shovel = player.Character:FindFirstChildWhichIsA("Tool")
+		if _shovel and _shovel:HasTag("DiggingTool") then
+			shovel:set(_shovel)
+		end
+	end
+end
+
+task.spawn(function()
+	local function trackBackpack()
+		local backpack = player:FindFirstChild("Backpack")
+		backpack.ChildAdded:Connect(upd)
+		backpack.ChildRemoved:Connect(upd)
+		upd()
+	end
+	player.ChildAdded:Connect(trackBackpack)
+	trackBackpack()
+	upd()
 end)
 
 return shovel

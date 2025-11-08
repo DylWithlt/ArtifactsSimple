@@ -8,7 +8,6 @@ return {
 	ImageID = "rbxassetid://105050492812753",
 	Digsite = "Valuable",
 	Description = "A cannonball! Must be from a Pirate Ship!",
-	Pedestal = "Marble Pedestal",
 
 	CodexReward = {
 		{

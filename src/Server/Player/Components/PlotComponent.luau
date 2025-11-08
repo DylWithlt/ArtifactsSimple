@@ -4,9 +4,17 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local InjectLifecycleSignals =
 	require(ServerScriptService.Server.InjectLifecycleSignals)
 local Janitor = require(ReplicatedStorage.Packages.Janitor)
+local ProfileTemplate =
+	require(ServerScriptService.Server.Player.ProfileTemplate)
 local World = require(ServerScriptService.Server.World)
 
 local PlotComponent = {}
+
+-- local KEY = "Placed"
+-- ProfileTemplate.register(KEY, {
+-- 	items = {},
+-- 	typeIndex = {},
+-- })
 
 function PlotComponent:add(player, plotModel)
 	local comp = {}

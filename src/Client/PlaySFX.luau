@@ -10,8 +10,8 @@ return function(sfxName, params)
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
-	sound:Play()
 	sound.Parent = SoundService
+	sound:Play()
 
 	return sound
 end

@@ -13,8 +13,8 @@ Buffs.Data = {
 		Description = "Increase income by double!",
 		ImageID = "rbxassetid://82105826062386",
 	},
-	FullAuto = {
-		Name = "FullAuto",
+	AutoDig = {
+		Name = "AutoDig",
 		DisplayName = "FULL AUTO",
 		Description = "Automatically dig + play minigame.",
 		ImageID = "rbxassetid://89344383372016",

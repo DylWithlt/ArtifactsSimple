@@ -10,11 +10,8 @@ local InventoryComponent =
 	require(ServerScriptService.Server.Player.Components.InventoryComponent)
 
 local function onCharacterAdded(player, character, inventoryData)
-	local index = inventoryData.typeIndex.Potion
-	if not index then return end
-
-	for _, v in inventoryData.typeIndex.Potion do
-		GrantPotionTool(player, inventoryData.items[v])
+	for _, entry in inventoryData.data.items do
+		if entry.Type == "Potion" then GrantPotionTool(player, entry) end
 	end
 end
 

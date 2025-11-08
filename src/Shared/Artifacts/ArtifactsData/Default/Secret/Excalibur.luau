@@ -1,3 +1,4 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 return {
 	Rarity = "Secret",
 	CodexReward = {
@@ -12,8 +13,11 @@ return {
 	ImageID = "rbxassetid://111758192019636",
 	Name = "Excalibur",
 	Description = "He who holds the sword shall be king.",
+	Pedestal = "Rock Pedestal",
 	Chance = 0.0001,
 	Toughness = 20,
 	Digsite = "Spawn",
 	Endurance = 2300,
+
+	equipAnim = ReplicatedStorage.Assets.Animations.ExcaliburIdle,
 }

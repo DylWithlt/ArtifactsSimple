@@ -1,8 +1,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
-local Artifacts = require(ReplicatedStorage.Shared.Data.Artifacts)
-return function(model: Model, artifactinfo)
+local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+
+return function(model: Model, artifactinfo: { read Condition: unknown })
 	local conditionData = Artifacts.Conditions[artifactinfo.Condition]
 	if not (conditionData and conditionData.Effects) then return end
 
@@ -14,11 +15,12 @@ return function(model: Model, artifactinfo)
 			part.Name == "Root"
 			or part.Name == "BuildBounds"
 			or part.Name == "VisitorObservation"
+			or part.Name == "Handle"
 		then
 			continue
 		end
 
-		part.Color = Artifacts:GetColorFromCondition(artifactinfo.Condition)
+		-- part.Color = Artifacts:GetColorFromCondition(artifactinfo.Condition)
 
 		if not conditionData.Effects.TextureId then continue end
 		for _, face in ipairs(Enum.NormalId:GetEnumItems()) do

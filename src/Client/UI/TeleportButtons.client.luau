@@ -2,10 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
-local FormatWithCommas =
-	require(ReplicatedStorage.Shared.Modules.FormatWithCommas)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
-local Net = require(ReplicatedStorage.Packages.Net)
 local PlotInfo =
 	require(StarterPlayer.StarterPlayerScripts.Client.Plot.PlotInfo)
 
@@ -35,7 +32,7 @@ scope:Hydrate(teleportButtons.Mine) {
 
 	[Fusion.OnEvent("Activated")] = function()
 		local teleportPoint =
-			workspace.TeleportPoints:FindFirstChild("MineTeleportPoint")
+			workspace.TeleportPoints:FindFirstChild("ShopTeleportPoint")
 		if not teleportPoint then return end
 
 		local character = player.Character

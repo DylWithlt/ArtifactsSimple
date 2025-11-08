@@ -1,4 +1,5 @@
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,16 +9,19 @@ local UserInputService = game:GetService("UserInputService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local FormatNumber = require(ReplicatedStorage.Shared.Modules.FormatNumber)
-local FormatWithCommas =
-	require(ReplicatedStorage.Shared.Modules.FormatWithCommas)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local LocalShovelTracker = require(
 	StarterPlayer.StarterPlayerScripts.Client.UI.Inventory.LocalShovelTracker
 )
 local Net = require(ReplicatedStorage.Packages.Net)
+local Passes = require(ReplicatedStorage.Shared.Passes)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
+local Potions = require(ReplicatedStorage.Shared.Potions)
 local filter = require(ReplicatedStorage.Vendor.TableUtil.filter)
 local getKeys = require(ReplicatedStorage.Vendor.TableUtil.getKeys)
 local useAttribute = require(ReplicatedStorage.Vendor.FusionUtil.useAttribute)
+local useInvert = require(ReplicatedStorage.Vendor.FusionUtil.useInvert)
+local useProperty = require(ReplicatedStorage.Vendor.FusionUtil.useProperty)
 
 local player = Players.LocalPlayer
 
@@ -58,6 +62,25 @@ local hotbar = _hotbar
 local tools = scope:Value(player.Backpack:GetChildren())
 local heldTool = scope:Value(nil)
 
+local trackedToolsCache = {}
+local function cleanupTools()
+	-- Clear all tool references
+	tools:set {}
+	heldTool:set(nil)
+
+	-- Clear hotbar slots
+	for _, slot in ipairs(hotbar) do
+		slot.tool:set(nil)
+	end
+
+	-- Clear tracked tools cache
+	trackedToolsCache = {}
+end
+
+scope:Observer(heldTool):onBind(function()
+	print("held tool", Fusion.peek(heldTool))
+end)
+
 local function getEmptyHotbarSlot()
 	for k, v in hotbar do
 		if Fusion.peek(v.tool) == nil then return k end
@@ -79,23 +102,55 @@ local function toolInToolbar(tool)
 	return nil
 end
 
-local trackedToolsCache = {}
-local function updTools(inst)
+local function updTools()
 	local _heldTool = getHeldTool()
 	heldTool:set(_heldTool)
 
-	-- make sure all hotbar tools still exist.
-	for _, v in hotbar do
-		local _tool = Fusion.peek(v.tool)
-		if _tool and not _tool.Parent then v.tool:set(nil) end
+	print("updating tools")
+
+	-- Clean up any destroyed tools from hotbar FIRST
+	for _, slot in ipairs(hotbar) do
+		local _tool = Fusion.peek(slot.tool)
+		if
+			_tool
+			and (
+				not _tool.Parent
+				or (
+					_tool.Parent ~= player.Backpack
+					and (player.Character and _tool.Parent ~= player.Character)
+				)
+			)
+		then
+			slot.tool:set(nil)
+		end
 	end
 
-	-- gather current tools (include held tool even if in hand)
+	-- Gather current tools (include held tool even if in hand)
 	local backpack = player.Backpack:GetChildren()
-	table.insert(backpack, _heldTool)
+	if _heldTool then table.insert(backpack, _heldTool) end
+
 	local toolList = filter(backpack, function(value)
-		return not value:HasTag("DiggingTool")
+		return value:IsA("Tool") and not value:HasTag("DiggingTool")
 	end)
+
+	-- Filter out any destroyed tools
+	toolList = filter(toolList, function(tool)
+		return tool.Parent ~= nil
+	end)
+
+	-- Create a set of current valid tools for quick lookup
+	local currentToolsSet = {}
+	for _, tool in ipairs(toolList) do
+		currentToolsSet[tool] = true
+	end
+
+	-- Remove tools from hotbar that are no longer in backpack/character
+	for _, slot in ipairs(hotbar) do
+		local slotTool = Fusion.peek(slot.tool)
+		if slotTool and not currentToolsSet[slotTool] then
+			slot.tool:set(nil)
+		end
+	end
 
 	-- preserve previous order where possible
 	local oldList = Fusion.peek(tools) or {}
@@ -106,9 +161,9 @@ local function updTools(inst)
 
 	local newOrdered = {}
 
-	-- Keep old tools (in same order) if still present
+	-- Keep old tools (in same order) if still present and valid
 	for _, t in ipairs(oldList) do
-		if present[t] then
+		if present[t] and t.Parent ~= nil then
 			table.insert(newOrdered, t)
 			present[t] = nil -- mark consumed so we don't duplicate
 		end
@@ -116,7 +171,7 @@ local function updTools(inst)
 
 	-- Append any remaining (new) tools in the order we found them
 	for _, t in ipairs(toolList) do
-		if present[t] then
+		if present[t] and t.Parent ~= nil then
 			table.insert(newOrdered, t)
 			present[t] = nil
 		end
@@ -128,30 +183,52 @@ local function updTools(inst)
 	-- update trackedToolsCache: allocate for newly-seen, remove missing
 	local presentNew = {}
 	for _, v in ipairs(newOrdered) do
-		presentNew[v] = true
-		if not trackedToolsCache[v] and not v:HasTag("DiggingTool") then
-			allocateNewItem(v)
+		if v.Parent ~= nil then -- Only track valid tools
+			presentNew[v] = true
+			if not trackedToolsCache[v] and not v:HasTag("DiggingTool") then
+				allocateNewItem(v)
+			end
+			trackedToolsCache[v] = true
 		end
-		trackedToolsCache[v] = true
 	end
 
-	-- cleanup any entries that disappeared
+	-- cleanup any entries that disappeared or are invalid
 	for t, _ in pairs(trackedToolsCache) do
-		if not presentNew[t] then trackedToolsCache[t] = nil end
+		if not presentNew[t] or t.Parent == nil then
+			trackedToolsCache[t] = nil
+		end
 	end
 end
 
-player.Backpack.ChildAdded:Connect(updTools)
-player.Backpack.ChildRemoved:Connect(updTools)
-updTools()
+local function trackBackpack()
+	local backpack = player:FindFirstChild("Backpack")
+	backpack.ChildAdded:Connect(updTools)
+	backpack.ChildRemoved:Connect(updTools)
+	updTools()
+end
 
 local function trackCharacter(character)
 	character.ChildRemoved:Connect(updTools)
+	updTools()
 end
+
+player.ChildAdded:Connect(trackBackpack)
+trackBackpack()
 player.CharacterAdded:Connect(trackCharacter)
 if player.Character then trackCharacter(player.Character) end
 
+player.CharacterRemoving:Connect(function()
+	cleanupTools()
+end)
+
 local function toggleToolEquip(tool)
+	-- Don't attempt to equip destroyed or missing tools
+	if not tool or tool.Parent == nil then
+		local slotIndex = toolInToolbar(tool)
+		if slotIndex then hotbar[slotIndex].tool:set(nil) end
+		return
+	end
+
 	local equipped = Fusion.peek(heldTool)
 	local character = player.Character
 	if not character then return end
@@ -159,7 +236,11 @@ local function toggleToolEquip(tool)
 	if not humanoid then return end
 
 	humanoid:UnequipTools()
-	if equipped ~= tool then humanoid:EquipTool(tool) end
+	if tool.Parent == nil then return end
+	if equipped ~= tool then
+		humanoid:EquipTool(tool)
+		heldTool:set(tool)
+	end
 end
 
 do -- shovel
@@ -186,7 +267,7 @@ do -- shovel
 			local _shovel = use(shovel)
 			if not _shovel then return "" end
 
-			return _shovel.Name
+			return _shovel:GetAttribute("DisplayName")
 		end),
 	}
 
@@ -211,8 +292,10 @@ local hoveredItem = scope:Value(nil)
 do -- tool tip
 	local tooltip = ui.HUD.TooltipSmall
 	scope:Hydrate(tooltip) {
-		Visible = scope:Computed(function(use)
+		Visible = scope:Computed(function(use, scope)
 			return use(hoveredItem) ~= nil
+				and use(useProperty(scope, use(hoveredItem), "Parent"))
+					~= nil
 		end),
 	}
 	scope:Hydrate(tooltip.RarityText) {
@@ -225,51 +308,16 @@ do -- tool tip
 			end
 			if item:GetAttribute("Type") ~= "Artifact" then return "" end
 
-			local names = {}
+			local text = Artifacts:getArtifactString {
+				Name = item:GetAttribute("Name") or item.Name,
+				-- Condition = Artifacts:GetConditionFromValue(
+				-- 	item:GetAttribute("ConditionValue")
+				-- ),
+				Size = item:GetAttribute("Size"),
+				Modifier = item:GetAttribute("Modifier"),
+			}
 
-			local function sizeDisplay()
-				local size = Artifacts:GetSizeName(item:GetAttribute("Size"))
-				if not size then return end
-				if size == "Normal" then return end
-
-				local sizeInfo = Artifacts.Sizes[size]
-				if not size then return end
-
-				local sizeName = sizeInfo.DisplayName or sizeInfo.Name
-				if sizeName:len() > 0 then
-					sizeName ..= " "
-				end
-
-				local color = sizeInfo.Color or Color3.fromRGB(236, 236, 52)
-
-				table.insert(
-					names,
-					`<font color="##{color:ToHex()}">{sizeName}</font>`
-				)
-			end
-
-			local function nameDisplay()
-				local name = item:GetAttribute("Name") or ""
-
-				local rarity = item:GetAttribute("Rarity")
-				if not rarity then return end
-
-				local rarityData = Artifacts.Rarities[rarity]
-				if not rarityData then return end
-
-				local rarityColor = rarityData.Color
-					or Color3.fromRGB(255, 255, 255)
-
-				table.insert(
-					names,
-					`<font color="##{rarityColor:ToHex()}">{name}</font>`
-				)
-			end
-
-			sizeDisplay()
-			nameDisplay()
-
-			return table.concat(names, " ")
+			return text
 		end),
 	}
 	scope:Hydrate(tooltip.ConditionText) {
@@ -343,6 +391,10 @@ local function toggleFavoriteItem(tool)
 end
 
 local function createItemFrame(scope, tool)
+	if not tool or tool.Parent == nil then
+		return Instance.new("Frame") -- Return empty frame as fallback
+	end
+
 	local frame = hotbarUI.Templates.ItemTemplate:Clone()
 	frame.Visible = true
 
@@ -354,12 +406,22 @@ local function createItemFrame(scope, tool)
 	local toolType = tool:GetAttribute("Type")
 	if toolType == "Artifact" then
 		local data = Artifacts.Data[tool:GetAttribute("Name")]
-		name = data.Name
+
+		name = Artifacts:getArtifactString {
+			Name = tool:GetAttribute("Name") or tool.Name,
+			Condition = Artifacts:GetConditionFromValue(
+				tool:GetAttribute("ConditionValue")
+			).Name,
+			Size = tool:GetAttribute("Size"),
+			Modifier = tool:GetAttribute("Modifier"),
+		}
 		image = data.ImageID
 		rarity = data.Rarity
 		gradient = Artifacts.Rarities[rarity].Gradient
 	elseif toolType == "Consumable" then
-		name = tool:GetAttribute("Name")
+		local data = Potions.Lut[tool:GetAttribute("Name")]
+		name = data.DisplayName or data.Name or tool.Name
+		image = data.ImageID
 	end
 
 	local isFavorited = useAttribute(scope, tool, "Favorited")
@@ -380,9 +442,11 @@ local function createItemFrame(scope, tool)
 				return
 			elseif selectionMode == "Favorite" then
 				toggleFavoriteItem(tool)
+				PlaySFX("UI click")
 				return
 			end
 
+			PlaySFX("UI click")
 			toggleToolEquip(tool)
 		end,
 		[Fusion.OnEvent("MouseButton1Down")] = function()
@@ -394,6 +458,7 @@ local function createItemFrame(scope, tool)
 		end,
 		[Fusion.OnEvent("MouseEnter")] = function()
 			hoveredItem:set(tool)
+			PlaySFX("HoverUI")
 		end,
 		[Fusion.OnEvent("MouseLeave")] = function()
 			hoveredItem:set(nil)
@@ -623,6 +688,7 @@ do -- inventory
 
 		local _sortMode = use(sortMode)
 		local _heldTool = use(heldTool)
+
 		table.sort(filtered, function(a, b)
 			if _sortMode == "Name" then
 				local aName = a:GetAttribute("Name")
@@ -702,6 +768,7 @@ do -- inventory
 		scope:Hydrate(hotbarUI.Inventory.Tabs.FilterButton) {
 			[Fusion.OnEvent("Activated")] = function()
 				listOpen:set(not Fusion.peek(listOpen))
+				PlaySFX("UI click")
 			end,
 		}
 		scope:Hydrate(hotbarUI.Inventory.Tabs.FilterButton.Icon) {
@@ -783,6 +850,8 @@ do -- inventory
 					return
 				end
 
+				PlaySFX("UI click")
+
 				selectionMode:set("Delete")
 				selected:set {}
 			end,
@@ -818,6 +887,8 @@ do -- inventory
 					Net:RemoteEvent("RequestToolDeletions")
 				RequestToolDeletionsRE:FireServer(selectedTools)
 
+				PlaySFX("Delete Item")
+
 				selectionMode:set(nil)
 				selected:set {}
 			end,
@@ -851,5 +922,72 @@ do -- inventory
 				1
 			),
 		}
+	end
+
+	do -- autosell
+		local hasAutoSell = useAttribute(scope, player, "AutoSell")
+		local autoSellRarities = scope:Value {}
+		local autoSellMinThresh = scope:Value(0)
+
+		scope:Hydrate(hotbarUI.Inventory.Main.AutoSell.Locked) {
+			Visible = useInvert(scope, hasAutoSell),
+			[Fusion.OnEvent("Activated")] = function()
+				MarketplaceService:PromptGamePassPurchase(
+					player,
+					Passes.FromName.AutoSell.passId
+				)
+			end,
+		}
+
+		for _, v in
+			hotbarUI.Inventory.Main.AutoSell.Inner.Rarities:GetChildren()
+		do
+			if not v:IsA("Frame") then continue end
+
+			local id = v.Name
+			scope:Hydrate(v.Options.Toggle) {
+				Active = true,
+				[Fusion.OnEvent("Activated")] = function()
+					local UpdateAutoSellRaritySetting =
+						Net:RemoteEvent("UpdateAutoSellRaritySetting")
+
+					UpdateAutoSellRaritySetting:FireServer(
+						id,
+						not Fusion.peek(autoSellRarities)[id]
+					)
+				end,
+			}
+			scope:Hydrate(v.Options.Toggle.ToggleIcon) {
+				Visible = scope:Computed(function(use)
+					return use(autoSellRarities)[id] ~= nil
+				end),
+			}
+		end
+
+		scope:Hydrate(
+			hotbarUI.Inventory.Main.AutoSell.Inner.ValueThreshold.Options.Toggle
+		) {
+			Text = autoSellMinThresh,
+			[Fusion.OnEvent("FocusLost")] = function()
+				local UpdateAutoSellThreshSettingRE =
+					Net:RemoteEvent("UpdateAutoSellThreshSetting")
+
+				local toNum = tonumber(
+					hotbarUI.Inventory.Main.AutoSell.Inner.ValueThreshold.Options.Toggle.Text
+				)
+				if toNum and toNum > 0 then
+					UpdateAutoSellThreshSettingRE:FireSever(toNum)
+				else
+					hotbarUI.Inventory.Main.AutoSell.Inner.ValueThreshold.Options.Toggle.Text =
+						Fusion.peek(autoSellMinThresh)
+				end
+			end,
+		}
+
+		local AutoSellUpdateRE = Net:RemoteEvent("AutoSellUpdateRE")
+		AutoSellUpdateRE.OnClientEvent:Connect(function(data)
+			autoSellMinThresh:set(data.minValue)
+			autoSellRarities:set(data.enabledRarities)
+		end)
 	end
 end
