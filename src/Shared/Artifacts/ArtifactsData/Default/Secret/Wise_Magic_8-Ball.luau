@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Rarity = "Secret",
 	CodexReward = {
@@ -14,4 +16,7 @@ return {
 	Toughness = 15,
 	Digsite = "Tools",
 	Endurance = 2000,
+
+	Pedestal = "Grand Display Case",
+	equipAnim = ReplicatedStorage.Assets.Animations.WiseBallIdle,
 }

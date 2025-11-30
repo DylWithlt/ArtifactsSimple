@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Name = "Vampire's Throne",
 	Rarity = "Mythic",
@@ -12,4 +14,7 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 250 },
 	},
+
+	Pedestal = "Floor Pedestal",
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

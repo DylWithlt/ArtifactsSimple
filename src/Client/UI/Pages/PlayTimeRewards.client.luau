@@ -157,7 +157,12 @@ for _, v in ui.Pages.FreeRewards.InfoDisplay.Grid:GetChildren() do
 		end),
 	}
 
-	scope:Hydrate(v.TextLabel) {
+	local timer = v:FindFirstChild("Timer")
+	if not timer then
+		warn("no timer found in", v:GetFullName())
+		return
+	end
+	scope:Hydrate(timer) {
 		Visible = scope:Computed(function(use)
 			return not use(isClaimed) and not use(canClaim)
 		end),

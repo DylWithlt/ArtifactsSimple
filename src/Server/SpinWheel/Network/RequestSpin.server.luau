@@ -36,27 +36,27 @@ function RequestSpinRF.OnServerInvoke(player: Player)
 
 	local chosen = weightedRandom(
 		{ 1, 2, 3, 4, 5, 6 },
-		{ 0.25, 18, 25, 0.5, 24.5, 27, 0.25 }
+		{ 24.5, 25, 0.5, 18, 24.5, 0.25 }
 	)
 
 	if chosen == 1 then
-		local artifact = ArtifactGen.GenerateArtifact {
-			forcedRarity = "Mythic",
-		}
-		GrantArtifact(player, artifact)
+		GrantPotion(player, "Luck")
 	elseif chosen == 2 then
-		GrantPotion(player, "GoldBoost", 15 * 60)
+		GrantPotion(player, "GoldBoost")
 	elseif chosen == 3 then
 		local artifact = ArtifactGen.GenerateArtifact {
 			forcedRarity = "Rare",
 		}
 		GrantArtifact(player, artifact)
 	elseif chosen == 4 then
-		GrantPotion(player, "AutoDig", 15 * 60)
-	elseif chosen == 5 then
-		GrantPotion(player, "Luck", 15 * 60)
-	elseif chosen == 6 then
 		GrantSpin(player, 2)
+	elseif chosen == 5 then
+		GrantPotion(player, "AutoDig")
+	elseif chosen == 6 then
+		local artifact = ArtifactGen.GenerateArtifact {
+			forcedRarity = "Mythic",
+		}
+		GrantArtifact(player, artifact)
 	end
 
 	return chosen

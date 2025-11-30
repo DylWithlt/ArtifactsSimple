@@ -14,4 +14,6 @@ return {
 	Toughness = 12,
 	Digsite = "Mystic",
 	Endurance = 1750,
+
+	Pedestal = "Premium Pedestal",
 }

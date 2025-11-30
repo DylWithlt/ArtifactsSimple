@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Name = "Organ Piano",
 	Rarity = "Secret",
@@ -12,4 +14,7 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 700 },
 	},
+
+	Pedestal = "Floor Pedestal",
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

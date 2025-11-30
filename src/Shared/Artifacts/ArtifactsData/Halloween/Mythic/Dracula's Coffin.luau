@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Name = "Dracula's Coffin",
 	Rarity = "Mythic",
@@ -12,4 +14,6 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 250 },
 	},
+
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

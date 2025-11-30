@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Name = "The Black Knight's Armor",
 	Rarity = "Secret",
@@ -12,4 +14,6 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 700 },
 	},
+
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

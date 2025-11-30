@@ -10,6 +10,7 @@ return {
 	Description = "That's not me in the reflection..?",
 
 	CodexReward = {
-		{ Type = "Decoration", Name = "Candles", Amount = 1, },
+		{ Type = "Decoration", Name = "Candles", Amount = 1 },
 	},
+	Pedestal = "Floor Pedestal",
 }

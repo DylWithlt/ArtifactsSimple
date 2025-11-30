@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Rarity = "Secret",
 	CodexReward = {

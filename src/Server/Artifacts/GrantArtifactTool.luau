@@ -12,7 +12,7 @@ return function(player, inventoryEntry)
 	local aritfactData = Artifacts.Data[inventoryEntry.meta.Name]
 	if not aritfactData then return end
 
-	print("granting artifact tool", debug.traceback())
+	-- print("granting artifact tool", debug.traceback())
 
 	tool = tool:Clone()
 	tool:AddTag("ArtifactTool")

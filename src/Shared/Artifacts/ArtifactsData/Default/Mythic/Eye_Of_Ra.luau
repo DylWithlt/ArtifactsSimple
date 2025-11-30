@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Rarity = "Mythic",
 	CodexReward = {
@@ -14,4 +16,6 @@ return {
 	Toughness = 14,
 	Digsite = "Spawn",
 	Endurance = 2048,
+
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

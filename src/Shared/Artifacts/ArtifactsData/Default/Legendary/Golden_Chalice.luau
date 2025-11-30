@@ -14,4 +14,6 @@ return {
 	Toughness = 6,
 	Digsite = "Pirate",
 	Endurance = 600,
+
+	Pedestal = "Grand Display Case",
 }

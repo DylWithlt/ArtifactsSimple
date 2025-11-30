@@ -9,6 +9,7 @@ local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local GoldValue =
 	require(StarterPlayer.StarterPlayerScripts.Client.Gold.GoldValue)
 local Net = require(ReplicatedStorage.Packages.Net)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 local RebirthData = require(ReplicatedStorage.Shared.RebirthData)
 local useAttribute = require(ReplicatedStorage.Vendor.FusionUtil.useAttribute)
 local useBoolToBinary =
@@ -25,6 +26,8 @@ local scope = Fusion.scoped(Fusion)
 
 scope:Hydrate(rebirthButton) {
 	[Fusion.OnEvent("Activated")] = function()
+		PlaySFX("UI click")
+
 		ActivePageValue:set(
 			Fusion.peek(ActivePageValue) ~= "Rebirth" and "Rebirth"
 		)

@@ -58,7 +58,7 @@ function ArtifactGenServer.GenerateArtifactForPlayer(
 		)
 		if #rcr > 0 then
 			table.insert(
-				shovelData,
+				shovelLuckModifiers,
 				ArtifactGen.CreateLuckModifier("additive", 0.5)
 			)
 		end
@@ -67,12 +67,12 @@ function ArtifactGenServer.GenerateArtifactForPlayer(
 	if player:GetAttribute("MoreLuck") then
 		if shovelData.Order < 9 then
 			table.insert(
-				shovelData,
+				shovelLuckModifiers,
 				ArtifactGen.CreateLuckModifier("additive", 2)
 			)
 		else
 			table.insert(
-				shovelData,
+				shovelLuckModifiers,
 				ArtifactGen.CreateLuckModifier("additive", 1.25)
 			)
 		end
@@ -99,7 +99,7 @@ function ArtifactGenServer.GenerateArtifactForPlayer(
 			shovelLuckModifiers,
 			ArtifactGen.CreateLuckModifier(
 				"multiplicative",
-				2 ^ globalLuckLevel
+				1 + globalLuckLevel * 0.10
 			)
 		)
 	end
@@ -111,7 +111,7 @@ function ArtifactGenServer.GenerateArtifactForPlayer(
 			if shovelData.MaxDiggableRarity then
 				if
 					Artifacts.RarityOrderLUT[v.Name]
-					> shovelData.MaxDiggableRarity
+					< shovelData.MaxDiggableRarity
 				then
 					return
 				end
@@ -120,6 +120,8 @@ function ArtifactGenServer.GenerateArtifactForPlayer(
 			return v.Name
 		end
 	)
+
+	print("allowed rarities", allowedRarities)
 
 	local params: ArtifactGen.GenerationParams = {
 		-- region = region,

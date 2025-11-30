@@ -12,4 +12,5 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 100 },
 	},
+	Pedestal = "Floor Pedestal",
 }

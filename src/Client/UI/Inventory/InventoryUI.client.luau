@@ -362,6 +362,15 @@ do -- tool tip
 			return `{value and FormatNumber(value) or "~"} Gold`
 		end),
 	}
+	scope:Hydrate(tooltip.GoldSecText) {
+		Text = scope:Computed(function(use)
+			local item = use(hoveredItem)
+			if not item then return "" end
+
+			local value = math.floor((item:GetAttribute("Value") or 1) * 0.1)
+			return `{value and FormatNumber(value) or "~"} Gold/s`
+		end),
+	}
 
 	RunService.RenderStepped:Connect(function()
 		local item = Fusion.peek(hoveredItem)

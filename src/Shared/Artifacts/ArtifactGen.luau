@@ -283,53 +283,80 @@ end
 	Enhanced luck calculation system
 ]]
 function ArtifactGenerator._calculateLuck(params: GenerationParams): number
-	local luck = params.luckValue or 0
+	params = params or {}
+	-- base luck (shovel / player base)
+	local base = params.luckValue or 0
 
-	-- Apply luck modifiers if provided
-	if params.luckModifiers then
-		-- Sort modifiers by priority (lower priority first)
-		-- local sortedModifiers = table.clone(params.luckModifiers)
-		-- table.sort(sortedModifiers, function(a, b)
-		-- 	return a.priority < b.priority
-		-- end)
+	-- default K for the diminishing-returns curve; can be overridden via params.luckK
+	local K = params.luckK or 100
 
-		-- print("-- luck --", params.luckModifiers)
-
-		-- apply fixed
-		for _, modifier in ipairs(params.luckModifiers) do
-			if not modifier.filter or modifier.filter(params) then
-				if modifier.type == "fixed" then
-					luck += modifier.value
-					-- print(" + fixed", modifier.value)
-				end
-			end
-		end
-		-- print("after fixed", luck)
-
-		local combinedAdditive = 1
-		for _, modifier in ipairs(params.luckModifiers) do
-			if not modifier.filter or modifier.filter(params) then
-				if modifier.type == "additive" then
-					combinedAdditive += modifier.value
-					-- print(" + additive", modifier.value)
-				end
-			end
-		end
-		luck *= combinedAdditive
-		-- print("after additive", luck)
-
-		for _, modifier in ipairs(params.luckModifiers) do
-			if not modifier.filter or modifier.filter(params) then
-				if modifier.type == "multiplicative" then
-					luck *= modifier.value
-					-- print(" + mutliplicative", modifier.value)
-				end
-			end
-		end
-		-- print("after multiplicative", luck)
+	-- No modifiers -> just apply curve to base and return
+	if not params.luckModifiers or #params.luckModifiers == 0 then
+		local eff = 0
+		if base > 0 then eff = base / (base + K) end
+		return math.max(0, eff)
 	end
 
-	return math.max(0, luck)
+	-- copy and sort modifiers by priority (ascending)
+	local mods = {}
+	for _, m in ipairs(params.luckModifiers) do
+		table.insert(mods, m)
+	end
+	table.sort(mods, function(a, b)
+		return (a.priority or 0) < (b.priority or 0)
+	end)
+
+	-- accumulate according to semantics:
+	-- rawLuck = (base + sumFixed) * (1 + sumAdditive) * productMultiplicative
+	local sumFixed = 0
+	local sumAdditive = 0 -- we'll add to 1 later
+	local productMultiplicative = 1
+
+	-- track highest-priority override (applied last)
+	local overrideValue = nil
+
+	for _, modifier in ipairs(mods) do
+		if (not modifier.filter) or modifier.filter(params) then
+			local t = modifier.type
+			local v = modifier.value or 0
+			if t == "fixed" then
+				sumFixed = sumFixed + v
+			elseif t == "additive" then
+				sumAdditive = sumAdditive + v
+			elseif t == "multiplicative" then
+				productMultiplicative = productMultiplicative
+					* (v ~= 0 and v or 1)
+			elseif t == "override" then
+				-- record override; because mods are sorted by priority,
+				-- latter (higher priority) overrides will replace earlier ones
+				overrideValue = v
+			else
+				-- tolerate older/alternate naming: treat "fixed" synonyms
+				if t == "fixed" then sumFixed = sumFixed + v end
+			end
+		end
+	end
+
+	local rawLuck = (base + sumFixed)
+		* (1 + sumAdditive)
+		* productMultiplicative
+
+	if overrideValue ~= nil then
+		-- override applies last and sets rawLuck absolutely
+		rawLuck = overrideValue
+	end
+
+	-- apply K-curve for diminishing returns (maps rawLuck -> 0..1)
+	local eff = 0
+	if rawLuck > 0 then eff = rawLuck / (rawLuck + K) end
+
+	return math.max(0, eff)
+end
+
+local function _rarityNameOf(artifact)
+	local r = artifact.Rarity
+	if type(r) == "table" then return r.Name or "Common" end
+	return r or "Common"
 end
 
 -- Selects an artifact based purely on artifact Chance (ignores rarities)
@@ -359,7 +386,7 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 	if params.forcedRarity then
 		local filtered = {}
 		for _, a in ipairs(regionArtifacts) do
-			if (a.Rarity or "Common") == params.forcedRarity then
+			if _rarityNameOf(a) == params.forcedRarity then
 				table.insert(filtered, a)
 			end
 		end
@@ -374,13 +401,11 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 	if params.allowedRarities then
 		local allowedSet = {}
 		for _, r in ipairs(params.allowedRarities) do
-			allowedSet[r] = true
+			if r then allowedSet[tostring(r)] = true end
 		end
 		local filtered = {}
 		for _, a in ipairs(regionArtifacts) do
-			if allowedSet[a.Rarity or "Common"] then
-				table.insert(filtered, a)
-			end
+			if allowedSet[_rarityNameOf(a)] then table.insert(filtered, a) end
 		end
 		regionArtifacts = filtered
 	end
@@ -388,11 +413,11 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 	if params.forbiddenRarities then
 		local forbiddenSet = {}
 		for _, r in ipairs(params.forbiddenRarities) do
-			forbiddenSet[r] = true
+			if r then forbiddenSet[tostring(r)] = true end
 		end
 		local filtered = {}
 		for _, a in ipairs(regionArtifacts) do
-			if not forbiddenSet[a.Rarity or "Common"] then
+			if not forbiddenSet[_rarityNameOf(a)] then
 				table.insert(filtered, a)
 			end
 		end
@@ -404,10 +429,16 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 		return nil
 	end
 
-	-- Build the lucky set (rarities considered "lucky" based on Artifacts.Rarities Weight <= 250)
+	-- Recompute a set of rarities that are actually present *after* filtering.
+	local filteredRarityPresent = {}
+	for _, a in ipairs(regionArtifacts) do
+		filteredRarityPresent[_rarityNameOf(a)] = true
+	end
+
+	-- Build lucky set using only rarities that are both 'lucky' and present in the final list
 	local luckySet = {}
 	for _, r in pairs(Artifacts.Rarities) do
-		if (r.Weight or 0) <= 250 and poolInfo.raritySet[r.Name] then
+		if (r.Weight or 0) <= 250 and filteredRarityPresent[r.Name] then
 			luckySet[r.Name] = true
 		end
 	end
@@ -423,21 +454,16 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 	-- - lucky buff for artifacts whose rarity is in luckySet
 	local values = {}
 	local weights = {}
+	local rarityOf = {}
 	for _, a in ipairs(regionArtifacts) do
 		local name = a.Name
 		local base = (params.artifactWeights and params.artifactWeights[name])
 			or (a.Chance or 0)
 
 		-- Apply rarity multiplier for this artifact's rarity
-		local r = a.Rarity or "Common"
+		local r = _rarityNameOf(a)
 		if params.rarityMultipliers and params.rarityMultipliers[r] then
 			base = base * params.rarityMultipliers[r]
-		end
-
-		-- Apply luck buff if rarity is in luckySet
-		if luckySet[r] and base > 0 and eff > 0 then
-			-- eff is percentage-like in your rarity code, so divide by 100 to get factor
-			base = base * (1 + eff / 100)
 		end
 
 		-- Clamp non-negative
@@ -445,9 +471,57 @@ function ArtifactGenerator._selectArtifact(params: GenerationParams): string
 
 		table.insert(values, name)
 		table.insert(weights, base)
+		table.insert(rarityOf, r)
 	end
 
-	-- Use weighted random; _weightedRandom handles the total==0 case (uniform fallback)
+	-- If no luck, just pick with these weights
+	local luckEff = ArtifactGenerator._calculateLuck(params) -- 0..1
+	if luckEff and luckEff > 0 then
+		local maxTransfer = 0.20
+		local transferFraction = math.min(luckEff * 0.3, maxTransfer)
+
+		local total = 0
+		local luckyTotal = 0
+		local nonLuckyTotal = 0
+		local luckyIdxs = {}
+		local nonLuckyIdxs = {}
+		for i, w in ipairs(weights) do
+			total = total + w
+			local r = rarityOf[i]
+			if luckySet[r] then
+				luckyTotal = luckyTotal + w
+				table.insert(luckyIdxs, i)
+			else
+				nonLuckyTotal = nonLuckyTotal + w
+				table.insert(nonLuckyIdxs, i)
+			end
+		end
+
+		if nonLuckyTotal > 0 and #luckyIdxs > 0 and total > 0 then
+			local massToMove = nonLuckyTotal * transferFraction
+			local nonLuckyScale = math.max(0, 1 - transferFraction)
+			for _, i in ipairs(nonLuckyIdxs) do
+				weights[i] = weights[i] * nonLuckyScale
+			end
+
+			local luckyBase = 0
+			for _, i in ipairs(luckyIdxs) do
+				luckyBase = luckyBase + weights[i]
+			end
+			if luckyBase <= 0 then
+				local per = massToMove / #luckyIdxs
+				for _, i in ipairs(luckyIdxs) do
+					weights[i] = weights[i] + per
+				end
+			else
+				for _, i in ipairs(luckyIdxs) do
+					local share = weights[i] / luckyBase
+					weights[i] = weights[i] + (massToMove * share)
+				end
+			end
+		end
+	end
+
 	return ArtifactGenerator._weightedRandom(values, weights, params.RNG)
 end
 

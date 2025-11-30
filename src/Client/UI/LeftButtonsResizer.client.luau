@@ -1,7 +1,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
+local PlaySFX = require(StarterPlayer.StarterPlayerScripts.Client.PlaySFX)
 
 local scope = Fusion.scoped(Fusion)
 
@@ -14,6 +16,8 @@ for _, v in ui.HUD.PageButtons:GetChildren() do
 	local isHover = scope:Value(false)
 	scope:Hydrate(v) {
 		[Fusion.OnEvent("MouseEnter")] = function()
+			PlaySFX("HoverUI")
+
 			isHover:set(true)
 		end,
 		[Fusion.OnEvent("MouseLeave")] = function()

@@ -10,6 +10,7 @@ local CameraController =
 	require(StarterPlayer.StarterPlayerScripts.Client.CameraController)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local Net = require(ReplicatedStorage.Packages.Net)
+local useAttribute = require(ReplicatedStorage.Vendor.FusionUtil.useAttribute)
 
 -- local Animations =
 -- require(StarterPlayer.StarterPlayerScripts.GlobalModules.Animations)
@@ -19,6 +20,8 @@ local Net = require(ReplicatedStorage.Packages.Net)
 -- local ExcavatingBillboardTemplate =
 -- ReplicatedStorage.Resources["UI Assets"]:WaitForChild("ExcavatingBillboard")
 -- local ArtifactFolder = ReplicatedStorage.Assets:WaitForChild("Artifacts")
+
+local scope = Fusion.scoped(Fusion)
 
 local player = Players.LocalPlayer
 
@@ -35,7 +38,7 @@ type DiggingSession = {
 local function createUI(session)
 	if not session or not session.artifactInfo then return end
 
-	local gui = player.PlayerGui.ArtifactsUI.HUD.Minigames.WorthyBarV2
+	local gui = player.PlayerGui.UI.HUD.Minigames.WorthyBar
 
 	local worthyBar = gui:Clone()
 	worthyBar.Visible = true
@@ -95,7 +98,7 @@ ExcaliburMinigame.Start = function(session)
 	session.hitCount = 0
 
 	local excaliburEffect = session.jan:Add(
-		ReplicatedStorage.Resources.Assets.VFX.DiggingVFX.ExcaliburEffect:Clone()
+		ReplicatedStorage.Assets.VFX.DiggingVFX.ExcaliburEffect:Clone()
 	)
 	excaliburEffect:PivotTo(session.groundCFrame)
 	excaliburEffect.Parent = session.model
@@ -150,9 +153,7 @@ local function spawnNotification(
 		lifetime = options.lifetime or 1,
 	}
 
-	local perfectTemplate = ReplicatedStorage.Resources
-		:WaitForChild("UI Assets")
-		:WaitForChild("Perfect")
+	local perfectTemplate = ReplicatedStorage.Assets.UI.Perfect
 	if not perfectTemplate then return end
 
 	local notification = perfectTemplate.TextLabel:Clone() :: TextLabel
@@ -177,7 +178,7 @@ local function spawnNotification(
 end
 
 local function pulseEffect(scope, color)
-	local ui = player.PlayerGui.PulseEffect:Clone()
+	local ui = ReplicatedStorage.Assets.UI.PulseEffect:Clone()
 
 	ui.CanvasGroup.GroupTransparency = 1
 	ui.CanvasGroup.GroupColor3 = color
@@ -193,7 +194,11 @@ local function pulseEffect(scope, color)
 	-- task.delay(0.1, )
 
 	ui.Enabled = true
+
 	ui.Parent = player.PlayerGui
+	task.delay(0.2, function()
+		ui:Destroy()
+	end)
 end
 
 ExcaliburMinigame.onClick = function(session)
@@ -234,12 +239,31 @@ ExcaliburMinigame.Update = function(session, dt)
 	-- updateUI(session, dt)
 end
 
+local autoDigEnabled = scope:Value(false)
+local autoDig = useAttribute(scope, player, "AutoDig")
+local permAutoDig = useAttribute(scope, player, "PermanentAutoDig")
+
+local autoDigAvailable = scope:Computed(function(use)
+	local _autoDig = use(autoDig)
+	return use(permAutoDig) ~= nil or (_autoDig and _autoDig > 0)
+end)
+
 ExcaliburMinigame.Success = function(session)
-	local finishDigRE = Net:RemoteEvent("FinishDig")
-	finishDigRE:FireServer()
+	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		local EndDigRF = Net:RemoteFunction("EndDig")
+		EndDigRF:InvokeServer(true)
+	else
+		local EndDigRE = Net:RemoteEvent("EndDig")
+		EndDigRE:FireServer(true)
+	end
 
 	session.Digging.setCooldown(1)
 	session.jan:Cleanup()
+
+	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		task.wait(0.05)
+		session.Digging.startNewSession(true)
+	end
 end
 
 ExcaliburMinigame.Failure = function(session)

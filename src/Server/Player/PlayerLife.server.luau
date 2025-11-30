@@ -11,6 +11,8 @@ local CodesComponent =
 	require(ServerScriptService.Server.Player.Components.CodesComponent)
 local CodexComponent =
 	require(ServerScriptService.Server.Player.Components.CodexComponent)
+local DailyRewardsComponent =
+	require(ServerScriptService.Server.Player.Components.DailyRewardsComponent)
 local DigCounter =
 	require(ServerScriptService.Server.Player.Components.DigCounter)
 local DiscordComponent =
@@ -76,6 +78,7 @@ local function playerAdded(player)
 	GroupJoinReward.add(player)
 	StarterPackComponent.add(player)
 	CodesComponent.add(player)
+	DailyRewardsComponent.add(player)
 end
 
 Players.PlayerRemoving:Connect(function(player)

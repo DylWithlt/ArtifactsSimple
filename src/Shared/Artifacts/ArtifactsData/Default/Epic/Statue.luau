@@ -32,4 +32,6 @@ return {
 	Toughness = 6,
 	Digsite = "Magic",
 	Endurance = 520,
+
+	Pedestal = "Floor Pedestal",
 }

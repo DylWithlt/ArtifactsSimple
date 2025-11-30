@@ -589,7 +589,7 @@ DiggingMinigame.Start = function(artifactInfo, equippedShovel, cframe, Digging)
 
 	if
 		session.shovelInfo.Power >= 27
-			and session.artifactModel.Rarity == "Common"
+			and session.artifactData.Rarity == "Common"
 		or session.shovelInfo.Power >= 35
 			and (session.artifactData.Rarity == "Common" or session.artifactData.Rarity == "Uncommon")
 	then
@@ -638,6 +638,7 @@ DiggingMinigame.updateTargetSpot = function(session)
 end
 
 DiggingMinigame.onClick = debounce(function(session)
+	if session.finished then return end
 	if session.grace > 0 then return end
 	if session.pauseTimer and session.pauseTimer > 0 then return end
 	if not session.billboard or not session.billboard.Parent then return end
@@ -700,6 +701,7 @@ DiggingMinigame.onClick = debounce(function(session)
 			pulseEffect(session.scope, session.rarityColor)
 
 			PlaySFX("DigHit")
+			-- print("dig hit")
 
 			session.comboCount += 1
 
@@ -810,6 +812,7 @@ local function updateUI(session, dt)
 end
 
 DiggingMinigame.Update = function(session, dt)
+	if session.finished then return end
 	if session.grace > 0 then
 		session.grace -= dt
 		return
@@ -845,6 +848,8 @@ DiggingMinigame.Success = debounce(function(session)
 		return
 	end
 
+	session.finished = true
+
 	finishVFX(session)
 
 	if
@@ -867,6 +872,7 @@ DiggingMinigame.Success = debounce(function(session)
 	session.jan:Cleanup()
 
 	if Fusion.peek(autoDigAvailable) and Fusion.peek(autoDigEnabled) then
+		task.wait(0.05)
 		session.Digging.startNewSession(true)
 	end
 end)

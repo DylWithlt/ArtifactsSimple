@@ -13,6 +13,7 @@ return function(context, players, artifactName: string, amount: number)
 			}
 
 			GrantArtifact(player, artifactInfo, false)
+			task.wait()
 		end
 	end
 

@@ -1,3 +1,5 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return {
 	Name = "Haunted Mini Clocktower",
 	Rarity = "Rare",
@@ -12,4 +14,7 @@ return {
 	CodexReward = {
 		{ Type = "Candy", Amount = 20 },
 	},
+
+	Pedestal = "Floor Pedestal",
+	equipAnim = ReplicatedStorage.Assets.Animations.BigArtifact,
 }

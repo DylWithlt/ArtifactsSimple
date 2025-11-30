@@ -16,4 +16,6 @@ return {
 	Toughness = 10,
 	Digsite = "Ancient",
 	Endurance = 950,
+
+	Pedestal = "Haunted Tree Pedestal",
 }

@@ -423,6 +423,7 @@ scope:Hydrate(CodexFrame) {
 
 scope:Hydrate(ui.HUD.PageButtons.CodexButton) {
 	[Fusion.OnEvent("Activated")] = function()
+		PlaySFX("UI click")
 		ActivePageValue:set(Fusion.peek(ActivePageValue) ~= "Codex" and "Codex")
 	end,
 }

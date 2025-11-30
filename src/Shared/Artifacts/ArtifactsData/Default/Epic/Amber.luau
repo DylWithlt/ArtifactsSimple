@@ -14,4 +14,6 @@ return {
 	Toughness = 6,
 	Digsite = "Spawn",
 	Endurance = 440,
+
+	Pedestal = "Fancy Marble Pedestal",
 }

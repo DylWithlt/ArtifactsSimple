@@ -14,4 +14,6 @@ return {
 	Toughness = 13,
 	Digsite = "Valuable",
 	Endurance = 1854,
+
+	Pedestal = "Bone Pedestal",
 }

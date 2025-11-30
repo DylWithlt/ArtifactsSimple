@@ -10,6 +10,8 @@ return {
 	Description = "A cursed sorcerer's spellbook!",
 
 	CodexReward = {
-		{ Type = "Decoration", Name = "Scarecrow", Amount = 1, },
+		{ Type = "Decoration", Name = "Scarecrow", Amount = 1 },
 	},
+
+	Pedestal = "Stone Pedestal",
 }

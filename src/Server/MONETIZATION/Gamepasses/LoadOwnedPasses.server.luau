@@ -19,6 +19,7 @@ PassesComponent.onAdded:Connect(function(player, comp)
 		if
 			MarketplaceService:UserOwnsGamePassAsync(player.UserId, v.passId)
 		then
+			comp[v.Name] = true
 			GrantPass(player, v.Name)
 		end
 	end

@@ -12,6 +12,9 @@ return {
 	Description = "A wooden carving of an Owl made by a great craftsman.",
 	Chance = 0.037,
 	Toughness = 4,
+
 	Digsite = "Spawn",
 	Endurance = 308,
+
+	Pedestal = "Floor Pedestal",
 }

@@ -52,7 +52,7 @@ return function(player: Player)
 
 	local shovels = ShovelComponent.get(player)
 	shovels.Equipped = nil
-	shovels.owned = {}
+	shovels.Owned = {}
 	GrantShovel(player, "Wooden")
 
 	-- plotComponent.jan:Cleanup()

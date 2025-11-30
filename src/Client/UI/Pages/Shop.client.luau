@@ -53,6 +53,7 @@ scope:Hydrate(storeUI) {
 scope:Hydrate(ui.HUD.PageButtons.StoreButton) {
 	[Fusion.OnEvent("Activated")] = function()
 		ActivePageValue:set(Fusion.peek(ActivePageValue) ~= "Shop" and "Shop")
+		PlaySFX("UI click")
 	end,
 }
 

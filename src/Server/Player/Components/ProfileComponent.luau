@@ -48,7 +48,7 @@ function ProfileComponent:add(player)
 end
 
 function ProfileComponent:removed(player, profile)
-	print(profile.Data)
+	-- print(profile.Data)
 	profile:EndSession()
 end
 

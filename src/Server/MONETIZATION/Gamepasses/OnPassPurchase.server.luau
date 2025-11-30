@@ -12,6 +12,8 @@ local Passes = require(ReplicatedStorage.Shared.Passes)
 
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(
 	function(player: Player, gamePassId, wasPurchased)
+		if not wasPurchased then return end
+
 		local passInfo = Passes.FromPassId[gamePassId]
 
 		NotifyPlayer:Fire(player, {

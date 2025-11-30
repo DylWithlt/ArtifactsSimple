@@ -140,15 +140,6 @@ return {
 					)
 					if #query > 0 then
 						deactivate()
-						return
-					end
-
-					local dist = (
-						character:GetPivot().Position
-						- target:GetPivot().Position
-					).Magnitude
-					if dist < 30 then
-						deactivate()
 						AdvanceStepRE:FireServer()
 						jan:Cleanup()
 						return
@@ -313,15 +304,6 @@ return {
 							params
 						)
 						if #query > 0 then
-							deactivate()
-							return
-						end
-
-						local dist = (
-							character:GetPivot().Position
-							- target:GetPivot().Position
-						).Magnitude
-						if dist < 30 then
 							deactivate()
 							return
 						end

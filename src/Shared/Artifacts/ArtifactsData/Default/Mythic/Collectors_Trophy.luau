@@ -16,4 +16,5 @@ return {
 	Toughness = 1,
 	Digsite = "Spawn",
 	Endurance = 1,
+	Pedestal = "Collectors Pedestal",
 }
